@@ -206,7 +206,7 @@ function render(){
  surround(m)
  }
  document.body.classList.add('live');$('#book')?.remove();fitGlow()
- if(tab||grid)main.insertAdjacentHTML('beforeend','<div id=tools>仅此浏览器保存 · 未与其他手机同步<br><button onclick="backup()">保存网页副本</button>'+(records.some(v=>v.id.startsWith('demo'))?'<button onclick="clean()">清除示例</button>':'')+'</div>')
+ if(tab||grid)main.insertAdjacentHTML('beforeend','<div id=tools><button id=pair onclick="pair()">'+(notice||(vault?'双人同步 · 检查中':'双人同步 · 点击连接'))+'</button><br><button onclick="backup()">保存网页副本</button>'+(records.some(v=>v.id.startsWith('demo'))?'<button onclick="clean()">清除示例</button>':'')+'</div>')
  scrollTo(0,0)
 }
 function clean(){
@@ -366,7 +366,7 @@ function detail(m){
    if(!input.isConnected||!d.open)return
    const updated={...m,poster:image,originalPoster:restore?null:m.originalPoster||m.poster}
    const next=records.map(r=>r.id===m.id?updated:r)
-   localStorage.setItem(key,JSON.stringify(next))
+   persist(next)
    records=next
    snapshot=JSON.stringify({items:records,can:true})
    const y=scrollY
@@ -404,7 +404,7 @@ function memories(m){
  }
  function commit(list){
   const next=records.map(row=>row.id===m.id?{...row,photos:list}:row)
-  try{localStorage.setItem(key,JSON.stringify(next))}
+  try{persist(next)}
   catch{alert('浏览器空间不足或无法保存。原记录未改动，请减少照片后重试。');return false}
   records=next
   m.photos=list
@@ -416,7 +416,7 @@ function memories(m){
    if(!input.isConnected||!d.open)return
    const updated={...m,poster:image,originalPoster:restore?null:m.originalPoster||m.poster}
    const next=records.map(r=>r.id===m.id?updated:r)
-   localStorage.setItem(key,JSON.stringify(next))
+   persist(next)
    records=next
    snapshot=JSON.stringify({items:records,can:true})
    const y=scrollY
@@ -478,6 +478,99 @@ const embedded=document.querySelector('#archive').textContent
 const key='twoSeatsPagesV1'+document.title
 if(embedded)records=JSON.parse(embedded)
 try{records=JSON.parse(localStorage.getItem(key)||'null')||records}catch{}
+const cloudKey=key+'Cloud'
+let cached=localStorage.getItem(cloudKey),vault=JSON.parse(cached||'null'),working=false,notice=''
+if(vault)records=vault.rows
+function statusLine(text){
+ notice=text
+ if($('#pair'))$('#pair').textContent=text
+}
+function keep(v){
+ const raw=JSON.stringify(v)
+ if(localStorage.getItem(cloudKey)!==cached)throw Error('另一个窗口已更新，请刷新后重试')
+ localStorage.setItem(cloudKey,raw)
+ cached=raw;vault=v;records=v.rows
+}
+function persist(rows){
+ if(!vault){localStorage.setItem(key,JSON.stringify(rows));return}
+ const dirty={...vault.dirty}
+ for(const m of rows.concat(records)){
+  const prev=records.find(x=>x.id===m.id),next=rows.find(x=>x.id===m.id)
+  if(prev===next)continue
+  dirty[m.id]??=prev?._v||''
+  if(next)next._v=crypto.randomUUID()
+ }
+ keep({...vault,rows,dirty})
+ statusLine('等待同步');setTimeout(pulse,50)
+}
+async function requestVault(pin,seen,incoming=null){
+ const r=await fetch('https://epydwtmniojykyrwaipj.supabase.co/rest/v1/rpc/seats_sync',{
+ method:'POST',headers:{apikey:'sb_publishable_w_W6y9l3hEZBlShBaDj6TA_k0iSYnFh','Content-Type':'application/json'},
+ body:JSON.stringify({pin,seen,incoming}),signal:AbortSignal.timeout(20000)})
+ if(!r.ok)throw Error(r.status===404?'请先运行建表脚本':r.status===413?'照片太多，请减少后再试':'请检查配对码和数据库设置')
+ return r.json()
+}
+async function pulse(){
+ if(!vault||working||document.hidden||d.open)return
+ working=true
+ try{
+ const v=vault,pending=Object.keys(v.dirty)
+ const out=await requestVault(v.pin,v.rev,pending.length?v.rows:null)
+ if(vault!==v||d.open||document.hidden)return
+ if(out.movies){
+  const rows=out.movies,dirty={}
+  let conflict=false
+  for(const id of pending){
+   const remote=rows.find(x=>x.id===id),mine=v.rows.find(x=>x.id===id)
+   if(remote?._v===mine?._v)continue
+   if((remote?._v||'')!==v.dirty[id]){
+    conflict=true
+    if(mine){const copy={...mine,id:crypto.randomUUID()};rows.push(copy);dirty[copy.id]=''}
+    continue
+   }
+   if(remote)rows.splice(rows.indexOf(remote),1)
+   if(mine)rows.push(mine)
+   dirty[id]=v.dirty[id]
+  }
+  keep({...v,rows,dirty,rev:out.rev})
+  await sync()
+  if(conflict)alert('两部手机同时修改了同一条记录。保留了云端版本，本机有改动的影片另存为一条，请核对。')
+  if(Object.keys(dirty).length){setTimeout(pulse,100);return}
+ }else if(pending.length)keep({...v,rev:out.rev,dirty:{}})
+ statusLine('双人同步 · 已同步')
+ }catch(e){statusLine('同步暂停 · 点此检查');console.warn(e.message)}
+ finally{working=false}
+}
+function pair(){
+ if(vault){
+ show('<h2>双人同步</h2><p>'+esc(notice)+' · '+Object.keys(vault.dirty).length+' 条待上传</p><p>请保管好配对码。持码人可查看、修改和删除全部共享记录。</p><button id="againSync">立即重试</button>　<button id="leave">断开此设备</button>')
+ $('#againSync').onclick=()=>{d.close();pulse()}
+ $('#leave').onclick=()=>{
+ if(working||Object.keys(vault.dirty).length)return alert('请等待同步完成再断开')
+ if(confirm('移除此设备的配对码和共享缓存，恢复配对前的本机片单？云端记录会保留。')){localStorage.removeItem(cloudKey);location.reload()}
+ }
+ return
+ }
+ show('<h2>双人同步</h2><p>两部手机填写同一枚私人配对码。持码人能读写所有共享记录，请勿转发。</p><input id="pin" type="password" autocomplete="off" placeholder="32 位配对码"><p>连接后显示共享片单，本机原片单单独保留。</p><label><input style="width:auto" type="checkbox" id="migrate"> 同时上传本机记录、票根和照片（不含示例）</label><p id="msg"></p><button id="join">连接收藏馆</button>')
+ $('#join').onclick=async function(){
+ const pin=$('#pin').value.trim().toLowerCase(),upload=$('#migrate').checked,msg=$('#msg')
+ if(!/^[a-f0-9]{32}$/.test(pin)){msg.textContent='请粘贴完整的配对码';return}
+ this.disabled=true;msg.textContent='正在连接…'
+ try{
+ const {movies:rows,rev}=await requestVault(pin,-1),dirty={}
+ if(!d.open||!this.isConnected)return
+ if(upload)for(const m of records.filter(x=>!x.id.startsWith('demo'))){
+ if(rows.some(x=>x.id===m.id))continue
+ rows.push({...m,_v:crypto.randomUUID()});dirty[m.id]=''
+ }
+ keep({pin,rev,rows,dirty});d.close();statusLine('正在同步');await sync();pulse()
+ }catch(e){msg.textContent=e.name==='QuotaExceededError'?'本机空间不足，原记录已保留':e.message;this.disabled=false}
+ }
+}
+setInterval(pulse,5000)
+document.addEventListener('visibilitychange',pulse)
+d.addEventListener('close',pulse)
+
 async function api(url,body){
 
  if(url==='/upload')return new Promise(resolve=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.readAsDataURL(body)})
@@ -485,7 +578,7 @@ async function api(url,body){
  const {item,del}=JSON.parse(body)
  const next=records.filter(m=>m.id!==item.id)
  if(!del)next.unshift({...item,id:item.id||String(Date.now())})
- try{localStorage.setItem(key,JSON.stringify(next));records=next}catch{throw Error('本机未能保存，请检查浏览器空间或减少照片。')}
+ try{persist(next);records=next}catch{throw Error('本机未能保存，请检查浏览器空间或减少照片。')}
  }
  return {items:records,can:true}
 }
@@ -590,5 +683,5 @@ function edit(m,watched=m.date||tab!==1){
 async function save(item,del=false){await api('/api',JSON.stringify({item,del}));tab=item.date?0:1;pos=0;d.close();snapshot='';await sync()}
 async function sync(){if(d.open||document.hidden)return;try{const a=await api('/api'),v=JSON.stringify(a);if(v!==snapshot&&!d.open){snapshot=v;can=a.can;render()}}catch{if(!snapshot)main.innerHTML='<p>无法连接收藏库，请刷新重试。</p>'}}
 const source='<!doctype html>'+document.documentElement.outerHTML.replace(/<title>.*?<\/title>/,'<title>双人座 · TWO SEATS</title>')
-sync()
+sync();pulse()
 </script></html>
