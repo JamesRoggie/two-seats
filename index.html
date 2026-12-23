@@ -206,7 +206,7 @@ function render(){
  surround(m)
  }
  document.body.classList.add('live');$('#book')?.remove();fitGlow()
- if(tab||grid)main.insertAdjacentHTML('beforeend','<div id=tools><button id=pair onclick="pair()">'+(notice||(vault?'双人同步 · 检查中':'双人同步 · 点击连接'))+'</button><br><button onclick="backup()">保存网页副本</button>'+(records.some(v=>v.id.startsWith('demo'))?'<button onclick="clean()">清除示例</button>':'')+'</div>')
+ if(tab||grid)main.insertAdjacentHTML('beforeend','<div id=tools><button id=pair onclick="pair()">'+esc(notice||(vault?'双人同步 · 检查中':'双人同步 · 点击连接'))+'</button><br><button onclick="backup()">保存网页副本</button>'+(records.some(v=>v.id.startsWith('demo'))?'<button onclick="clean()">清除示例</button>':'')+'</div>')
  scrollTo(0,0)
 }
 function clean(){
@@ -484,6 +484,7 @@ if(vault)records=vault.rows
 function statusLine(text){
  notice=text
  if($('#pair'))$('#pair').textContent=text
+ if($('#liveSync'))$('#liveSync').textContent=text+' · '+Object.keys(vault.dirty).length+' 条待上传'
 }
 function keep(v){
  const raw=JSON.stringify(v)
@@ -506,17 +507,26 @@ function persist(rows){
 async function requestVault(pin,seen,incoming=null){
  const r=await fetch('https://epydwtmniojykyrwaipj.supabase.co/rest/v1/rpc/seats_sync',{
  method:'POST',headers:{apikey:'sb_publishable_w_W6y9l3hEZBlShBaDj6TA_k0iSYnFh','Content-Type':'application/json'},
- body:JSON.stringify({pin,seen,incoming}),signal:AbortSignal.timeout(20000)})
- if(!r.ok)throw Error(r.status===404?'请先运行建表脚本':r.status===413?'照片太多，请减少后再试':'请检查配对码和数据库设置')
- return r.json()
+ body:JSON.stringify({pin,seen,incoming}),signal:AbortSignal.timeout(incoming?60000:20000)})
+ if(!r.ok){
+  const info=await r.json().catch(()=>({}))
+  const code=/^[A-Z0-9]{5,10}$/.test(info?.code)?' / '+info.code:''
+  const reason=info?.message==='invalid pairing code'?'配对码未通过验证':({404:'未找到同步服务',413:'上传数据过大',429:'请求频繁，请稍后再试',502:'服务暂不可用',504:'服务器超时'})[r.status]||'云端请求失败'
+  throw Error(reason+'（'+r.status+code+'）')
+ }
+ const out=await r.json()
+ if(!Number.isSafeInteger(out?.rev)||(!Array.isArray(out.movies)&&out.rev!==seen+(incoming?1:0)))throw Error('云端未确认，请重试')
+ return out
 }
+function syncBlocked(){return document.hidden||(d.open&&!$('#liveSync'))}
 async function pulse(){
- if(!vault||working||document.hidden||d.open)return
+ if(!vault||working||syncBlocked())return
  working=true
  try{
  const v=vault,pending=Object.keys(v.dirty)
+ if(pending.length)statusLine('正在上传')
  const out=await requestVault(v.pin,v.rev,pending.length?v.rows:null)
- if(vault!==v||d.open||document.hidden)return
+ if(vault!==v||syncBlocked())return
  if(out.movies){
   const rows=out.movies,dirty={}
   let conflict=false
@@ -538,13 +548,16 @@ async function pulse(){
   if(Object.keys(dirty).length){setTimeout(pulse,100);return}
  }else if(pending.length)keep({...v,rev:out.rev,dirty:{}})
  statusLine('双人同步 · 已同步')
- }catch(e){statusLine('同步暂停 · 点此检查');console.warn(e.message)}
+ }catch(e){
+ const reason=({TimeoutError:'连接超时，请尝试切换网络',TypeError:'网络连接失败，请尝试切换网络',QuotaExceededError:'本机存储空间不足',SyntaxError:'服务响应异常'})[e.name]||e.message
+ statusLine('同步暂停 · '+reason)
+ }
  finally{working=false}
 }
 function pair(){
  if(vault){
- show('<h2>双人同步</h2><p>'+esc(notice)+' · '+Object.keys(vault.dirty).length+' 条待上传</p><p>请保管好配对码。持码人可查看、修改和删除全部共享记录。</p><button id="againSync">立即重试</button>　<button id="leave">断开此设备</button>')
- $('#againSync').onclick=()=>{d.close();pulse()}
+ show('<h2>双人同步</h2><p id="liveSync">'+esc(notice)+' · '+Object.keys(vault.dirty).length+' 条待上传</p><p>请保管好配对码。持码人可查看、修改和删除全部共享记录。</p><button id="againSync">立即重试</button>　<button id="leave">断开此设备</button>')
+ $('#againSync').onclick=()=>{if(!working){statusLine('正在检查');pulse()}}
  $('#leave').onclick=()=>{
  if(working||Object.keys(vault.dirty).length)return alert('请等待同步完成再断开')
  if(confirm('移除此设备的配对码和共享缓存，恢复配对前的本机片单？云端记录会保留。')){localStorage.removeItem(cloudKey);location.reload()}
@@ -569,7 +582,8 @@ function pair(){
 }
 setInterval(pulse,5000)
 document.addEventListener('visibilitychange',pulse)
-d.addEventListener('close',pulse)
+d.addEventListener('close',()=>{sync();pulse()})
+window.addEventListener('online',pulse)
 
 async function api(url,body){
 
