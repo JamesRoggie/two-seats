@@ -17,7 +17,7 @@ begin
  end if;
  if incoming is not null then
    if jsonb_typeof(incoming)<>'array' then raise exception 'invalid data'; end if;
-   update seats_private.vault set movies=incoming,rev=rev+1 returning rev into v.rev;
+   update seats_private.vault set movies=incoming,rev=rev+1 where singleton=true and digest=v.digest and rev=v.rev returning rev into strict v.rev;
  end if;
  return jsonb_build_object('rev',v.rev);
 end $$;

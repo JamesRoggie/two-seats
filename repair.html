@@ -1,0 +1,14 @@
+<!doctype html><html lang="zh"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>双人座 · 同步设置</title>
+<style>body{background:#101216;color:white;font:16px/1.7 system-ui;margin:10vh auto;padding:24px;max-width:500px}button,a{display:block;border:0;border-radius:12px;background:white;color:black;padding:14px;font:inherit;text-decoration:none;text-align:center;width:100%;box-sizing:border-box;margin:16px 0}textarea{width:100%;height:140px;background:#191c20;color:#ccc}small{color:#aaa}</style>
+<small>双人座　/　同步修复</small><h2>修复片单上传</h2>
+<p>只需在一部手机上操作一次。复制后打开 Supabase，粘贴到空白编辑区，点 Run。</p>
+<button disabled id="copy">正在加载…</button>
+<a href="https://supabase.com/dashboard/project/epydwtmniojykyrwaipj/sql/new">② 打开 Supabase 编辑器 ↗</a>
+<p>看到 Success 或 Success. No rows returned 后，回到主屏幕原来的「双人座」，进入足迹 → 双人同步 → 立即重试。无需重新配对。</p><details><summary>查看修复脚本</summary><textarea readonly></textarea></details>
+<script>
+const b=document.querySelector('button'),t=document.querySelector('textarea')
+fetch('repair.sql').then(r=>{if(!r.ok)throw Error();return r.text()}).then(s=>{
+ t.value=s;b.disabled=false;b.textContent='① 复制修复脚本'
+ b.onclick=async()=>{try{await navigator.clipboard.writeText(s);b.textContent='已复制 ✓'}catch{t.parentElement.open=true;t.select();b.textContent='请长按下方脚本全选复制'}}
+}).catch(()=>b.textContent='加载失败，请刷新')
+</script></html>
