@@ -24,7 +24,7 @@ def fetch(name, url, key, parse):
             if (re.fullmatch('[dm][0-9]{4,12}', m['key']) and 0<len(m['name'])<=160):
                 prev=items.get(m['key'])
                 if prev and prev['name']!=m['name']:
-                    for k in ('en','director','minutes','preview','attempt'):
+                    for k in ('en','director','minutes','preview','attempt','listing','pic','alias'):
                         prev.pop(k,None)
                 items[m['key']] = {**items.get(m['key'],{}), **{k:v for k,v in m.items() if v}}
         print(name, len(rows))
@@ -41,22 +41,32 @@ def ranked(s):
             yield dict(key='m'+x[1],name=html.unescape(title[1]).strip(),date=date[1])
 
 def playing(s):
-    for tag in re.findall(r'<li\s+[^>]*data-category="nowplaying"[^>]*>',s):
+    for block in re.split(r'(?=<li\s+[^>]*data-category="nowplaying")',s)[1:]:
+        tag=block.split('>',1)[0]
         a=dict(re.findall(r'data-([\w-]+)="([^"]+)"',tag))
         def val(k):return html.unescape(a.get(k,'')).strip()
-        yield dict(key='d'+val('subject'),name=val('title'),director=val('director')[:80],
+        # Read only the image belonging to this exact subject's poster link.
+        pat=r'href="https://movie\.douban\.com/subject/'+re.escape(val('subject'))+r'/[^"]*"[^>]*>\s*<img src="https://img([1-9])\.doubanio\.com/view/photo/s_ratio_poster/public/p(\d+)\.jpg"'
+        image=re.search(pat,block)
+        yield dict(pic=':'.join(image.groups()) if image else '',key='d'+val('subject'),name=val('title'),director=val('director')[:80],
                    year=val('release') if val('release').isdigit() else '',
                    minutes=(re.match(r'\d+',val('duration')) or [''])[0],playing=str(today))
 
 def coming(s):
-    for i,name in re.findall(r'<a href="https://movie.douban.com/subject/(\d+)/"[^>]*>([^<]+)</a>',s):
-        yield dict(key='d'+i,name=html.unescape(name).strip())
+    for i,attrs,title in re.findall(r'<a href="https://movie\.douban\.com/subject/(\d+)/"([^>]*)>([^<]+)</a>',s):
+        name=html.unescape(title).strip()
+        label=re.search(r'title="([^"]*)"',attrs)
+        full=html.unescape(label[1]).strip() if label else ''
+        alt=full[len(name):].strip() if full.startswith(name+' ') else ''
+        yield dict(key='d'+i,name=name,alias=alt[:180])
 
 def chart(s):
     data=json.loads(s)
     for m in data.get('movieList',data.get('coming',[])):
         if re.fullmatch(r'\d{4}-\d\d-\d\d',m.get('rt','')):
-            yield dict(key='m'+str(m['id']),name=m['nm'],date=m['rt'])
+            image=m.get('img','')
+            if not re.match(r'https://p[01]\.(pipi\.cn|meituan\.net)/',image):image=''
+            yield dict(key='m'+str(m['id']),name=m['nm'],date=m['rt'],listing=image)
 
 for yr in range(2024,today.year+1):
     if yr>=today.year-1 or not old:
