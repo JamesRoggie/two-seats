@@ -2754,12 +2754,28 @@
   {
    "key": "m1565122",
    "name": "飞驰人生3",
-   "date": "2026-02-17"
+   "date": "2026-02-17",
+   "en": "PEGASUS 3",
+   "director": "韩寒",
+   "minutes": "125",
+   "preview": {
+    "url": "https://p0.pipi.cn/mediaplus/bigdata_mmdb_mmdbtask/e42958bf77eea415d5d8a102d9badfa2f4235.jpg?imageMogr2/thumbnail/2500x2500%3E",
+    "width": 1667,
+    "height": 2500
+   }
   },
   {
    "key": "m1462628",
    "name": "欢迎来龙餐馆",
-   "date": "2026-08-11"
+   "date": "2026-08-11",
+   "en": "ONCE UPON A TIME IN THE MIDDLE EAST",
+   "director": "文牧野",
+   "minutes": "140",
+   "preview": {
+    "url": "https://p0.pipi.cn/mediaplus/friday_image_fe/e429586ebf8bf8c73525cb7dffdadf2f0704a.jpg?imageMogr2/quality/80",
+    "width": 1280,
+    "height": 1780
+   }
   },
   {
    "key": "m1500469",
@@ -2799,17 +2815,35 @@
   {
    "key": "m1474442",
    "name": "复仇者联盟5",
-   "date": "2026-12-16"
+   "date": "2026-12-16",
+   "en": "Avengers: Doomsday",
+   "director": "安东尼·罗素,乔·罗素",
+   "minutes": "151",
+   "preview": {
+    "url": "https://p0.pipi.cn/mediaplus/friday_image_fe/e429581425c14d25ced8185c7ed8d10d6fc0a.jpeg?imageMogr2/quality/80",
+    "width": 2083,
+    "height": 2896
+   }
   },
   {
    "key": "m1552906",
    "name": "神探之痕迹",
-   "date": "2026-10-01"
+   "date": "2026-10-01",
+   "preview": {
+    "url": "https://p0.pipi.cn/mediaplus/friday_image_fe/e429589aea4b81e327392a78653c491a0764b.jpg?imageMogr2/quality/80",
+    "width": 1280,
+    "height": 1779
+   }
   },
   {
    "key": "m1545360",
    "name": "奥德赛",
-   "date": "2026-08-14"
+   "date": "2026-08-14",
+   "preview": {
+    "url": "https://p0.pipi.cn/mediaplus/friday_image_fe/e42958b7bf877e82bf4ea94b3f71a8b7fea1c.JPG?imageMogr2/quality/80",
+    "width": 972,
+    "height": 1440
+   }
   },
   {
    "key": "m1595625",
@@ -2819,7 +2853,12 @@
   {
    "key": "m1586199",
    "name": "生化危机：爆发夜",
-   "date": "2026-10-05"
+   "date": "2026-10-05",
+   "preview": {
+    "url": "https://p0.pipi.cn/mediaplus/friday_image_fe/e429586e3d6c8b5294fa46776d99a3218655e.png?imageMogr2/quality/80",
+    "width": 1417,
+    "height": 2025
+   }
   },
   {
    "key": "m1528954",
@@ -2854,7 +2893,10 @@
   {
    "key": "m1490532",
    "name": "玩具总动员5",
-   "date": "2026-06-19"
+   "date": "2026-06-19",
+   "en": "Toy Story 5",
+   "director": "安德鲁·斯坦顿,麦肯纳·哈里斯",
+   "minutes": "102"
   },
   {
    "key": "m1324725",
@@ -3024,7 +3066,12 @@
   {
    "key": "m1589333",
    "name": "泥面人",
-   "date": "2026-11-27"
+   "date": "2026-11-27",
+   "preview": {
+    "url": "https://p0.pipi.cn/mediaplus/friday_image_fe/e429585cc8bf87051114dc7995179357f0395.jpg?imageMogr2/quality/80",
+    "width": 3000,
+    "height": 4444
+   }
   },
   {
    "key": "m1455644",
@@ -3554,7 +3601,12 @@
   {
    "key": "m1503101",
    "name": "沙丘3",
-   "date": "2026-12-31"
+   "date": "2026-12-31",
+   "preview": {
+    "url": "https://p0.pipi.cn/mediaplus/friday_image_fe/e429586e8016e3bf88c73580e9f2c0e75e4a1.jpg?imageMogr2/quality/80",
+    "width": 1280,
+    "height": 1897
+   }
   },
   {
    "key": "m1458771",
@@ -3859,7 +3911,12 @@
   {
    "key": "m1491440",
    "name": "无名之辈：意义非凡",
-   "date": "2026-12-31"
+   "date": "2026-12-31",
+   "preview": {
+    "url": "https://p0.pipi.cn/mediaplus/friday_image_fe/e429581477e0515b2825ce02de42a264cf1cb.jpg?imageMogr2/quality/80",
+    "width": 1149,
+    "height": 1609
+   }
   },
   {
    "key": "m1503905",
@@ -3869,7 +3926,12 @@
   {
    "key": "m1565173",
    "name": "见春天",
-   "date": "2026-12-31"
+   "date": "2026-12-31",
+   "preview": {
+    "url": "https://p0.pipi.cn/mediaplus/friday_image_fe/e4295814c8bf87d7e4fcf470b0b56866300e9.jpg?imageMogr2/quality/80",
+    "width": 960,
+    "height": 1340
+   }
   },
   {
    "key": "m1600025",
@@ -4044,7 +4106,12 @@
   {
    "key": "m1550281",
    "name": "林冲：风雪山神庙",
-   "date": "2026-12-31"
+   "date": "2026-12-31",
+   "preview": {
+    "url": "https://p0.pipi.cn/mediaplus/friday_image_fe/e4295814ea44a182bf78b1c7113f42889da47.jpg?imageMogr2/quality/80",
+    "width": 1475,
+    "height": 2058
+   }
   },
   {
    "key": "m359377",
@@ -5152,27 +5219,52 @@
   {
    "key": "m1489178",
    "name": "恰同学少年",
-   "date": "2026-12-26"
+   "date": "2026-12-26",
+   "preview": {
+    "url": "https://p0.pipi.cn/mediaplus/friday_image_fe/e4295814ea44eab24e7f07c1b41938935254b.jpg?imageMogr2/quality/80",
+    "width": 2500,
+    "height": 3500
+   }
   },
   {
    "key": "m1584237",
    "name": "红衣新娘·子怨",
-   "date": "2026-12-26"
+   "date": "2026-12-26",
+   "preview": {
+    "url": "https://p0.pipi.cn/mediaplus/friday_image_fe/e42958bf25ce323de280145a9c99c6c3c8b43.jpg?imageMogr2/quality/80",
+    "width": 1280,
+    "height": 1932
+   }
   },
   {
    "key": "m1462924",
    "name": "一封没有送出的鸡毛信",
-   "date": "2026-12-29"
+   "date": "2026-12-29",
+   "preview": {
+    "url": "https://p0.pipi.cn/mediaplus/friday_image_fe/e4295814b81ea4fa4609c312aa3a9c3742fbe.jpg?imageMogr2/quality/80",
+    "width": 1280,
+    "height": 1779
+   }
   },
   {
    "key": "m1632662",
    "name": "通灵惊魂",
-   "date": "2026-12-30"
+   "date": "2026-12-30",
+   "preview": {
+    "url": "https://p0.pipi.cn/mediaplus/friday_image_fe/e42958145be14d78b1392a4e4b3230e96996e.JPG?imageMogr2/quality/80",
+    "width": 1280,
+    "height": 1824
+   }
   },
   {
    "key": "m1659690",
    "name": "怨婴",
-   "date": "2026-12-30"
+   "date": "2026-12-30",
+   "preview": {
+    "url": "https://p0.pipi.cn/mediaplus/friday_image_fe/e42958bfc8b3cb01e89a136a2b1f93d59f8c4.jpg?imageMogr2/quality/80",
+    "width": 1280,
+    "height": 2276
+   }
   },
   {
    "key": "m1872517",

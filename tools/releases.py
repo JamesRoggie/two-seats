@@ -22,6 +22,10 @@ def fetch(name, url, key, parse):
         if not rows: raise ValueError("no rows")
         for m in rows:
             if (re.fullmatch('[dm][0-9]{4,12}', m['key']) and 0<len(m['name'])<=160):
+                prev=items.get(m['key'])
+                if prev and prev['name']!=m['name']:
+                    for k in ('en','director','minutes','preview','attempt'):
+                        prev.pop(k,None)
                 items[m['key']] = {**items.get(m['key'],{}), **{k:v for k,v in m.items() if v}}
         print(name, len(rows))
         succeeded.append(name)
@@ -63,4 +67,4 @@ fetch('douban-coming','https://movie.douban.com/coming','db2',coming)
 fetch('maoyan','https://m.maoyan.com/ajax/movieOnInfoList','my',chart)
 fetch('maoyan-coming','https://m.maoyan.com/ajax/comingList?ci=20&token=&limit=100','my2',chart)
 if not succeeded:sys.exit('All sources failed')
-path.write_text(json.dumps(dict(updated=str(today),films=list(items.values())),ensure_ascii=False,indent=1)+'\n')
+path.write_text(json.dumps(dict(updated=str(today),films=list(items.values()),studioCursor=old.get("studioCursor",0)),ensure_ascii=False,indent=1)+'\n')
