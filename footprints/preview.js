@@ -22,11 +22,11 @@ const visits=[1,2,3,1,1,2,4,1,3,1,5,2,6,1,1,5].map((place,i)=>({
  film:films[i],date:['2026-05-20','2026-05-09','2026-04-30','2026-04-25','2026-04-10','2026-03-21','2026-03-14','2026-02-28','2026-02-14','2026-01-17','2025-12-27','2025-12-12','2025-11-20','2025-10-10','2025-10-01','2025-09-25'][i],
  place
 }))
-let city='广州',recent=false,atlas,picker,timer
+let city='广州',atlas,picker,timer,centers
 const sheet=$('#sheet'),content=$('#content')
 const format=d=>d.replaceAll('-','.')
 const ordered=rows=>rows.slice().sort((a,b)=>b.date.localeCompare(a.date))
-const activeVenues=c=>venues.filter(v=>v.city===c).map(v=>({...v,visits:ordered(visits.filter(t=>t.place===v.id))}))
+const activeVenues=c=>venues.filter(v=>!c||v.city===c).map(v=>({...v,visits:ordered(visits.filter(t=>t.place===v.id))}))
 const image=(f,cl='')=>f.poster?'<img alt="" class="'+cl+'" src="'+(cl==='detailPoster'?f.poster:f.small)+'">':'<span class="noCover '+cl+'">双人座</span>'
 function toast(s){
  clearTimeout(timer)
@@ -61,32 +61,22 @@ function venue(v){
 }
 function choosePlace(group){
  if(group.length===1)return venue(group[0])
- openSheet('选择观影地点',group.map(v=>'<button class="choice inline"><b>'+html(v.name)+'</b><span>'+v.visits.length+' 场　›</span></button>').join(''))
+ openSheet('选择影院',group.map(v=>'<button class="choice inline"><b>'+html(v.name)+'</b><span>'+v.visits.length+' 场　›</span></button>').join(''))
  content.querySelectorAll('.choice').forEach((b,i)=>b.onclick=()=>venue(group[i]))
 }
-function drawPlaces(locations){
- locations.sort((a,b)=>(!recent&&b.visits.length-a.visits.length)||b.visits[0].date.localeCompare(a.visits[0].date))
- $('#order').textContent=recent?'最近去过':'最常去'
- $('#places').innerHTML=locations.map(v=>{
-  const [last,other]=v.visits
-  return '<button class="venue"><div class="stack">'+(other?image(other.film,'spine'):'')+image(last.film,'mini')+'</div><div class="where"><strong>'+html(v.name)+'</strong><small>'+format(last.date)+' · '+html(last.film.name)+'</small></div><div class="times"><b>'+v.visits.length+'</b>次<span class="arrow"></span></div></button>'
- }).join('')
- document.querySelectorAll('.venue').forEach((b,i)=>b.onclick=()=>venue(locations[i]))
-}
 function drawMap(fresh,focus){
+ const previous=atlas?.view()
  atlas?.remove()
- const locations=activeVenues(city)
- $('#city').textContent=city
- const counters=[[visits.length,'观影场次'],[+(visits.reduce((a,t)=>a+(t.film.minutes||0),0)/60).toFixed(1),'观影小时'],[new Set(venues.map(v=>v.city)).size,'到访城市']]
+ const counters=[[visits.length,'观影场次'],[+(visits.reduce((a,t)=>a+(t.film.minutes||0),0)/60).toFixed(1),'观影小时']]
  $('#stats').innerHTML=counters.map(([n,l])=>'<div><b>'+n+'</b><small>'+l+'</small></div>').join('')
- drawPlaces(locations)
- atlas=Atlas.footprints($('#map'),city,locations,choosePlace,fresh,focus)
+ atlas=Atlas.footprints($('#map'),activeVenues(),choosePlace,fresh,focus,previous)
 }
 function switchTab(i,fresh,focus){
  document.querySelectorAll('nav button').forEach((b,j)=>{
   if(i===j)b.setAttribute('aria-current','page')
   else b.removeAttribute('aria-current')
  })
+ document.body.classList.toggle('mapView',i===2)
  $('#traces').hidden=i!==2
  $('#shelf').hidden=i===2
  if(i===2)drawMap(fresh,focus)
@@ -98,30 +88,32 @@ function switchTab(i,fresh,focus){
  }
  window.scrollTo(0,0)
 }
-$('#city').onclick=()=>{
- const cities=Object.keys(Atlas.cities)
- openSheet('到访城市',cities.map(c=>{
-  const loc=activeVenues(c)
-  return '<button class="choice inline '+(city===c?'positive':'')+'"><b>'+c+'</b><span>'+loc.length+' 个地点 · '+loc.reduce((n,v)=>n+v.visits.length,0)+' 场　›</span></button>'
- }).join(''))
- content.querySelectorAll('.choice').forEach((b,i)=>b.onclick=()=>{city=cities[i];sheet.close();drawMap()})
-}
 $('#fit').onclick=()=>atlas.fit()
-$('#order').onclick=()=>{recent=!recent;drawPlaces(activeVenues(city))}
-$('#explain').onclick=()=>openSheet('足迹预览','<p class="info">每场电影在影院的位置留下一点光。点开这簇光，就能看到曾经在这里看过的电影。<br><br>点右上角的 ＋ 试着再记一场，或在地图上标记新地点。点城市名切换广州和上海。<br><br>这里用的是示例场次和虚构影院，仅开放两座城市的部分街区。所有操作只在当前页面生效，刷新就会还原。</p><a class="block" href="../">回到双人座 ↗</a>')
+$('#explain').onclick=()=>openSheet('足迹预览','<p class="info">一颗光点代表一场电影。点城市的光点放大，再点影院查看你们在这里看过的电影。<br><br>双指缩放地图，单指拖动。点「全部足迹」可回到全景。点右上角的 ＋ 可以再记一场，也可以选新城市、标记新影院。<br><br>影院与场次都是示例，刷新后恢复。地图会按显示区域向 OpenFreeMap 加载底图，不发送影院名、电影或照片。</p><a class="block" href="../">回到双人座 ↗</a>')
 document.querySelectorAll('nav button').forEach((b,i)=>b.onclick=()=>switchTab(i))
 $('#add').onclick=()=>add()
 function add(venue=null,film=null){
- const start=venue||activeVenues(city)[0]
+ const view=atlas?.view()
+ const nearby=view&&venues.filter(v=>view.bounds.contains(v.at)).sort((a,b)=>view.center.distanceTo(a.at)-view.center.distanceTo(b.at))
+ const start=venue||(view?.zoom>=10&&nearby[0])||activeVenues(city)[0]
+ const towns=[...new Set(venues.map(v=>v.city))]
  const today=new Date()
  const iso=new Date(+today-today.getTimezoneOffset()*60000).toISOString().slice(0,10)
  const newFilm=film||films.find(f=>!visits.some(t=>t.film===f))||films[0]
- openSheet('记录一场电影','<p class="info">仅供预览，刷新后恢复示例。</p><form id="entry"><label>片名<select id="film">'+films.map((f,i)=>'<option value="'+i+'" '+(newFilm===f?'selected':'')+'>'+html(f.name)+'</option>').join('')+'</select></label><label>观影日期<input type="date" id="date" required value="'+iso+'" max="'+iso+'"></label><div class="split"><label>城市<select id="town"><option>广州</option><option>上海</option></select></label><label>观影地点<select id="cinema"></select></label></div>'+
- '<div id="newVenue" hidden><label>新地点名称<input maxlength="35" placeholder="输入影院名称" id="name"></label><p class="info">轻点或拖动地图，把光点移到影院位置。</p><div id="pickFrame"><div id="pickMap" aria-label="选取影院位置"></div><div class="aim"></div></div></div><button class="block primary" id="commit">添加到足迹</button></form>')
+ openSheet('记录一场电影','<p class="info">仅供预览，刷新后恢复示例。</p><form id="entry"><label>片名<select id="film">'+films.map((f,i)=>'<option value="'+i+'" '+(newFilm===f?'selected':'')+'>'+html(f.name)+'</option>').join('')+'</select></label><label>观影日期<input type="date" id="date" required value="'+iso+'" max="'+iso+'"></label><div class="split"><label>城市<select id="town"></select></label><label>影院<select id="cinema"></select></label></div>'+
+ '<label id="newTown" hidden>城市名称<input maxlength="30" placeholder="例如，杭州" id="townName"></label><div id="newVenue" hidden><label>新地点名称<input maxlength="35" placeholder="输入影院名称" id="name"></label><p class="info">缩放、拖动地图，把中央光点对准影院。</p><div id="pickFrame"><div id="pickMap" aria-label="选取影院位置"></div><div class="zoom"><button type="button" data-zoom="in" aria-label="放大地图"></button><button type="button" data-zoom="out" aria-label="缩小地图"></button></div><div class="aim"></div></div></div><button class="block primary" id="commit">添加到足迹</button></form>')
  const town=$('#town'),place=$('#cinema'),name=$('#name')
+ const townName=$('#townName')
+ town.replaceChildren(...towns.map(c=>new Option(c,c)),new Option('＋ 新城市',''))
  town.value=start.city
  function loadVenues(){
-  place.replaceChildren(...activeVenues(town.value).map(v=>new Option(v.name,v.id)),new Option('＋ 新地点','new'))
+  const customTown=!town.value
+  if(customTown&&!centers)centers=fetch('centers.json').then(r=>r.json()).catch(()=>({}))
+  $('#newTown').hidden=!customTown
+  townName.required=customTown
+  townName.setCustomValidity('')
+  const options=customTown?[]:activeVenues(town.value).map(v=>new Option(v.name,v.id))
+  place.replaceChildren(...options,new Option('＋ 新地点','new'))
   if(town.value===start.city)place.value=start.id
   change()
  }
@@ -130,16 +122,34 @@ function add(venue=null,film=null){
   $('#newVenue').hidden=!custom;name.required=custom;name.setCustomValidity('')
   picker?.remove();picker=null
   if(custom){
-   picker=Atlas.setup($('#pickMap'),town.value,null,14)
+   const local=town.value&&activeVenues(town.value)[0]
+   const useView=view&&(!local||view.bounds.contains(local.at)&&view.zoom>=11)
+   const center=useView?view.center:local?local.at:[30.6,114.3]
+   const zoom=useView?view.zoom:local?13.4:5
+   picker=Atlas.setup($('#pickMap'),center,zoom)
    picker.on('click',e=>picker.panTo(e.latlng,{animate:false}))
    requestAnimationFrame(()=>{if(sheet.open)sheet.scrollTop=sheet.scrollHeight})
   }
+ }
+ // City names stay on this device. Keep the final pin under manual control.
+ const cityKey=()=>townName.value.trim().replace(/市$/,'')
+ let typedAt=0
+ townName.oninput=()=>{
+  townName.setCustomValidity('')
+  clearTimeout(typedAt)
+  const target=picker
+  typedAt=setTimeout(async()=>{
+   const table=await centers,key=cityKey()
+   if(!target||picker!==target||town.value||!Object.hasOwn(table,key))return
+   target.setView(table[key],11,{animate:false})
+  },300)
  }
  town.onchange=loadVenues;place.onchange=change;loadVenues()
  name.oninput=()=>name.setCustomValidity('')
  $('#entry').onsubmit=e=>{
   e.preventDefault()
-  const c=town.value
+  const c=town.value||cityKey()
+  if(!c){townName.setCustomValidity('请填写城市名称');townName.reportValidity();return}
   let chosen=venues.find(v=>v.id===+place.value)
   if(place.value==='new'){
    const label=name.value.trim(),xy=picker.getCenter()

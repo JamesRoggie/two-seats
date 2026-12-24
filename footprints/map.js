@@ -1,25 +1,63 @@
-// Two local OpenFreeMap extracts. Leaflet zoom 13 uses 512px tiles at source zoom 12.
+// Leaflet zoom n uses OpenFreeMap's 512px tiles at source zoom n-1.
+// The overview and both sample neighbourhoods also work without a live tile server.
 const Atlas=(()=>{
- const cities={
-  广州:{tiles:[3336,1777,3338,1778],center:[23.119,113.308]},
-  上海:{tiles:[3429,1673,3431,1675],center:[31.229,121.48]}
+ const areas={
+  0:[[0,0,0,0]],3:[[6,2,7,4]],4:[[12,5,13,7]],5:[[25,12,27,14]],
+  8:[[208,110,209,112],[213,104,214,105]],10:[[833,443,834,445],[857,417,858,419]],
+  12:[[3336,1776,3337,1778],[3429,1673,3430,1674]]
  }
+ const isLocal=(z,x,y)=>areas[z]?.some(([w,n,e,s])=>x>=w&&x<=e&&y>=n&&y<=s)
  const cache=new Map()
- const paintOrder=['landcover','park','landuse','waterway','water','transportation']
- async function vectorTile(x,y){
-  const key=x+'-'+y
-  if(!cache.has(key))cache.set(key,fetch('maps/'+key+'.pbf').then(async r=>{
+ const paintOrder=['landcover','park','landuse','waterway','water','building','transportation']
+ let server
+ async function request(url,timeout){
+  const controller=new AbortController()
+  const timer=setTimeout(()=>controller.abort(),timeout)
+  try{
+   const r=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal})
    if(!r.ok)throw Error('Map unavailable')
-   return new MapTile.VectorTile(new MapTile.Pbf(await r.arrayBuffer()))
-  }).catch(e=>{cache.delete(key);throw e}))
+   return await r.arrayBuffer()
+  }finally{clearTimeout(timer)}
+ }
+ function endpoint(){
+  if(!server)server=request('https://tiles.openfreemap.org/planet',4500).then(bytes=>{
+   const template=JSON.parse(new TextDecoder().decode(bytes)).tiles[0]
+   if(!template.startsWith('https://tiles.openfreemap.org/planet/'))throw Error('Bad tile URL')
+   return template
+  }).catch(err=>{server=null;throw err})
+  return server
+ }
+ async function getTile(z,x,y){
+  const local=isLocal(z,x,y)
+  const url=local?'maps/'+(z===12?'':z+'-')+x+'-'+y+'.pbf':
+   (await endpoint()).replace('{z}',z).replace('{x}',x).replace('{y}',y)
+  const data=await request(url,local?10000:6500)
+  return {tile:new MapTile.VectorTile(new MapTile.Pbf(data)),x,y,z}
+ }
+ function vectorTile(z,x,y){
+  const key=z+'/'+x+'/'+y
+  if(!cache.has(key)){
+   if(cache.size>=52)cache.delete(cache.keys().next().value)
+   cache.set(key,getTile(z,x,y).catch(err=>{cache.delete(key);throw err}))
+  }
   return cache.get(key)
  }
- function streets(canvas,tile){
+ // Reuse a coarser tile while the requested detail is on the way.
+ async function parentTile(z,x,y){
+  while(z>0){
+   z--;x=Math.floor(x/2);y=Math.floor(y/2)
+   if(isLocal(z,x,y)||cache.has(z+'/'+x+'/'+y)){
+    try{return await vectorTile(z,x,y)}catch{}
+   }
+  }
+  return null
+ }
+ function streets(canvas,tile,z,ratio,dx,dy){
   const ctx=canvas.getContext('2d')
   const px=canvas.width/512
-  ctx.scale(px,px)
+  ctx.setTransform(px*ratio,0,0,px*ratio,-dx*512*px,-dy*512*px)
   ctx.lineJoin='round';ctx.lineCap='round'
-  ctx.fillStyle='#11151c'
+  ctx.fillStyle=z<7?'#151b22':'#11151c'
   ctx.fillRect(0,0,512,512)
   const roadStyles={
    minor:['#222933',.65],tertiary:['#2e3641',.95],secondary:['#353e49',1.12],
@@ -35,10 +73,13 @@ const Atlas=(()=>{
     if(name==='landcover'||name==='park')color='#172024'
     if(name==='landuse')color=['grass','park','cemetery','wood','forest'].includes(k)?'#162225':'#151920'
     if(name==='waterway'){color='#1e344a';width=k==='river'?2.5:.85}
-    if(name==='water')color='#1f384e'
+    if(name==='water')color=z<8?'#203a50':'#1f384e'
+    if(name==='building'&&f.type===3)color='#202734'
     if(name==='transportation'){
-     if(!Object.hasOwn(roadStyles,k))continue
-     ;[color,width]=roadStyles[k]
+     if(f.type!==2||!Object.hasOwn(roadStyles,k))continue
+     const style=roadStyles[k]
+     color=z<7?'#2f3a46':style[0]
+     width=style[1]*(z<7 ? .34 : z<11 ? .6 : 1)
     }
     if(!color)continue
     if(!all.has(color))all.set(color,{width,path:new Path2D()})
@@ -53,7 +94,7 @@ const Atlas=(()=>{
    for(const [color,{width,path}] of Array.from(all).sort((a,b)=>a[1].width-b[1].width)){
     if(!width){ctx.fillStyle=color;ctx.fill(path)}
     else{
-     ctx.strokeStyle=color;ctx.lineWidth=width
+     ctx.strokeStyle=color;ctx.lineWidth=width/Math.sqrt(ratio)
      ctx.stroke(path)
     }
    }
@@ -62,26 +103,60 @@ const Atlas=(()=>{
  const Streets=L.GridLayer.extend({
   createTile(coords,done){
    const canvas=document.createElement('canvas')
-   canvas.width=canvas.height=512*Math.min(3,Math.ceil(devicePixelRatio||1))
-   // A zoom or a new selection can replace the tile before its data arrives.
-   vectorTile(coords.x,coords.y).then(tile=>{
+   canvas.width=canvas.height=512*Math.min(2,Math.ceil(devicePixelRatio||1))
+   const {x,y}=coords,z=coords.z-1
+   let finished=false,coarse
+   const paint=data=>{
+    if(!data||canvas.discarded||!this._map)return
+    const ratio=2**(z-data.z)
+    streets(canvas,data.tile,data.z,ratio,x-data.x*ratio,y-data.y*ratio)
+    canvas.geo=data
+    canvas.style.visibility="visible"
+   }
+   const fallback=()=>coarse??=parentTile(z,x,y)
+   const timer=isLocal(z,x,y)?null:setTimeout(async()=>{
+    const parent=await fallback()
+    if(!finished)paint(parent)
+   },450)
+   vectorTile(z,x,y).then(data=>{
     if(canvas.discarded||!this._map)return
-    try{
-     streets(canvas,tile)
-     canvas.vectorData=tile
-    }catch(err){done(err,canvas);return}
+    clearTimeout(timer);finished=true
+    try{paint(data)}catch(e){done(e,canvas);return}
     done(null,canvas)
-   },err=>{if(!canvas.discarded&&this._map)done(err,canvas)})
+   },async err=>{
+    clearTimeout(timer);finished=true
+    const parent=await fallback()
+    if(canvas.discarded||!this._map)return
+    canvas.simplified=true
+    if(!parent){done(err,canvas);return}
+    paint(parent)
+    done(null,canvas)
+   })
    return canvas
   }
  })
  // Use the names in the same map data for orientation, prioritizing cinema lights.
  function addLabels(map,base,picking){
   const labels=L.layerGroup().addTo(map),candidateCache=new WeakMap()
-  function candidates(tile,x,y){
+  function candidates(tile,x,y,z){
    if(candidateCache.has(tile))return candidateCache.get(tile)
    const list=[]
-   for(const key of ['waterway','transportation_name']){
+   if(z<12){
+    const layer=tile.layers.place
+    for(let i=0;i<(layer?.length||0);i++){
+     const f=layer.feature(i),p=f.properties,kind=p.class
+     if(f.type!==1)continue
+     if(z<2?kind!=='country':!['city','town','suburb'].includes(kind))continue
+     if(kind==='town'&&z<8||kind==='suburb'&&z<11)continue
+     const name=(p['name:zh-Hans']||p['name:zh']||p.name||'').split(/[;\/]/)[0].trim().replace(/(特别|特別)?市$/,'')
+     if(!name||name.length>12)continue
+     const point=f.loadGeometry()[0][0]
+     if(point.x<0||point.x>=f.extent||point.y<0||point.y>=f.extent)continue
+     const at=map.unproject([(x+point.x/f.extent)*512,(y+point.y/f.extent)*512],z+1)
+     list.push({name,at,z,len:0,angle:0,place:true,rank:(p.rank||1)+(kind==='town'?25:0)})
+    }
+   }
+   if(z>=10)for(const key of ['waterway','transportation_name']){
     const layer=tile.layers[key]
     if(!layer)continue
     const river=key==='waterway'
@@ -108,7 +183,7 @@ const Atlas=(()=>{
       let angle=Math.atan2(end.y-start.y,end.x-start.x)*180/Math.PI
       if(angle>90)angle-=180
       if(angle< -90)angle+=180
-      list.push({name,river,angle,len,at:map.unproject(point,13)})
+      list.push({name,river,angle,len,z,rank:river?1:10,at:map.unproject(point,z+1)})
      }
     }
    }
@@ -117,51 +192,74 @@ const Atlas=(()=>{
   }
   function update(){
    labels.clearLayers()
-   if(!picking&&map.getZoom()<14.3)return
-   const options=[],size=map.getSize(),seen=new Set()
+   const options=[],size=map.getSize(),seen=new Set(),zoom=map.getZoom()
    const exclude=picking?[size.divideBy(2)]:[]
    map.eachLayer(l=>{if(l instanceof L.Marker&&l.options.interactive)exclude.push(map.latLngToContainerPoint(l.getLatLng()))})
-   for(const {tile,x,y} of visible.values())options.push(...candidates(tile,x,y))
-   options.sort((a,b)=>Number(b.river)-Number(a.river)||b.len-a.len)
-   for(const {name,at,len,angle,river} of options){
-    if(seen.has(name)||len*map.getZoomScale(map.getZoom(),13)<name.length*12)continue
+   for(const {geo} of visible.values()){
+    if(!geo)continue
+    for(const item of candidates(geo.tile,geo.x,geo.y,geo.z))options.push(item)
+   }
+   options.sort((a,b)=>a.rank-b.rank||b.len-a.len)
+   for(const {name,at,len,angle,river,z,place} of options){
+    if(seen.has(name))continue
+    if(!place&&(zoom<(picking?11.8:14.15)||len*map.getZoomScale(zoom,z+1)<name.length*12))continue
     const point=map.latLngToContainerPoint(at)
-    if(point.x<31||point.y<15||point.x>size.x-31||point.y>size.y-15)continue
-    if(exclude.some(p=>p.distanceTo(point)<(picking?56:80)))continue
+    const margin=picking?10:45
+    if(point.x<20||point.y<margin||point.x>size.x-20||point.y>size.y-margin)continue
+    if((point.x>size.x-76&&point.y<118)||(!picking&&point.x<135&&point.y<72))continue
+    if(exclude.some(p=>p.distanceTo(point)<(picking?54:place?74:78)))continue
     exclude.push(point);seen.add(name)
     const span=document.createElement('span')
     span.textContent=name
     span.style.transform='rotate('+angle+'deg)'
-    const icon=L.divIcon({className:'roadLabel'+(river?' water':''),html:span,iconSize:[0,0]})
+    const icon=L.divIcon({className:'roadLabel'+(river?' water':place?' locality':''),html:span,iconSize:[0,0]})
     L.marker(at,{icon,interactive:false,keyboard:false,pane:'overlayPane'}).addTo(labels)
    }
+   map.getContainer().classList.toggle('simplified',[...visible.values()].some(t=>t.simplified))
   }
-  const visible=new Map()
-  base.on('tileload',({tile,coords:{x,y}})=>{
-   if(tile.vectorData)visible.set(x+'-'+y,{x,y,tile:tile.vectorData})
-  })
-  base.on('tileunload',({tile,coords:{x,y}})=>{
+  const visible=new Set()
+  base.on('tileload tileerror',({tile})=>{visible.add(tile)})
+  base.on('tileunload',({tile})=>{
    tile.discarded=true
-   visible.delete(x+'-'+y)
+   visible.delete(tile)
   })
   base.on('load',update)
   map.on('moveend',update)
  }
- function setup(el,city,center,zoom=13.5){
-  const config=cities[city], [x,y,x2,y2]=config.tiles
-  const map=L.map(el,{zoomControl:false,attributionControl:false,zoomSnap:.1,zoomDelta:.6,
-    touchZoom:true,boxZoom:false,scrollWheelZoom:false,maxBoundsViscosity:1,
-    fadeAnimation:false,zoomAnimation:false,markerZoomAnimation:false,
-    maxZoom:16,minZoom:13,worldCopyJump:false})
-  const corner=(x,y)=>map.unproject([x*512,y*512],13)
-  const bounds=L.latLngBounds(corner(x,y),corner(x2,y2))
-  map.setMaxBounds(bounds)
-  map.setView(center||config.center,zoom)
-  delete el.dataset.error
-  const base=new Streets({tileSize:512,maxNativeZoom:13,minNativeZoom:13,noWrap:true,bounds,keepBuffer:0})
-   .on('tileerror',()=>{el.dataset.error='1'})
+ function setup(el,center,zoom){
+  const map=L.map(el,{zoomControl:false,attributionControl:false,zoomSnap:.1,zoomDelta:1,
+    touchZoom:true,boxZoom:false,scrollWheelZoom:true,maxBoundsViscosity:1,
+    fadeAnimation:false,zoomAnimation:false,markerZoomAnimation:false,bounceAtZoomLimits:false,
+    maxZoom:18,minZoom:Math.max(1,Math.ceil(Math.log2(Math.max(el.clientWidth,el.clientHeight)/256)*10)/10),
+    maxBounds:[[-85.051128, -180],[85.051128,180]]})
+  el.classList.remove('simplified')
+  const base=new Streets({tileSize:512,maxNativeZoom:15,minNativeZoom:1,noWrap:true,keepBuffer:0,updateWhenZooming:false})
   addLabels(map,base,el.id==='pickMap')
   base.addTo(map)
+  if(center)map.setView(center,zoom,{animate:false})
+  const frame=el.parentNode
+  const plus=frame.querySelector('[data-zoom="in"]'),minus=frame.querySelector('[data-zoom="out"]')
+  plus.onclick=()=>{
+   // Keep a visible footprint on screen when a centre zoom would lose all of them.
+   const center=map.getSize().divideBy(2),target=Math.min(map.getZoom()+1,map.getMaxZoom())
+   const scale=map.getZoomScale(target)
+   const anchors=[]
+   map.eachLayer(m=>{
+    if(!(m instanceof L.Marker)||!m.options.interactive||!map.getBounds().contains(m.getLatLng()))return
+    const delta=map.latLngToContainerPoint(m.getLatLng()).subtract(center)
+    anchors.push({at:m.getLatLng(),distance:delta.distanceTo([0,0]),inside:
+     Math.abs(delta.x)*scale<center.x-27&&Math.abs(delta.y)*scale<center.y-54})
+   })
+   const pivot=anchors.length&&!anchors.some(a=>a.inside)?anchors.sort((a,b)=>a.distance-b.distance)[0].at:map.getCenter()
+   map.setView(pivot,target,{animate:false})
+  }
+  minus.onclick=()=>map.zoomOut(1,{animate:false})
+  const setButtons=()=>{
+   plus.disabled=map.getZoom()>=map.getMaxZoom()
+   minus.disabled=map.getZoom()<=map.getMinZoom()
+  }
+  map.on('zoomend',setButtons)
+  setButtons()
   return map
  }
  // Arrange a separate light for every screening, in screen pixels only.
@@ -177,15 +275,14 @@ const Atlas=(()=>{
   }
   return {span,svg:'<svg viewBox="0 0 48 48" aria-hidden="true" width="48" height="48">'+dots.join('')+'</svg>'}
  }
- function footprints(el,city,places,choose,fresh,focus){
+ function footprints(el,places,choose,fresh,focus,previous){
   const selected=places.find(p=>p.id===fresh)
-  const map=focus?setup(el,city,selected.at,14.5):setup(el,city)
+  const map=setup(el)
   const layer=L.layerGroup().addTo(map)
-  function fit(){
-   if(!places.length)return
-   const opts={paddingTopLeft:[60,94],paddingBottomRight:[60,81],maxZoom:14.3,animate:false}
-   if(places.length===1)map.setView(places[0].at,14.2,opts)
-   else map.fitBounds(places.map(p=>p.at),opts)
+  function fit(group=places,maxZoom=13.4){
+   const tight=el.clientHeight<370
+   const opts={paddingTopLeft:[52,tight?72:115],paddingBottomRight:[58,tight?55:96],maxZoom,animate:false}
+   map.fitBounds(group.map(p=>p.at),opts)
   }
   function plot(){
    layer.clearLayers()
@@ -204,10 +301,12 @@ const Atlas=(()=>{
     const multi=g.members.length>1,venue=g.members[0]
     if(g.pos.x<0||g.pos.x>size.x||g.pos.y<0||g.pos.y>size.y)continue
     const {svg,span}=lights(g.n)
-    const title=multi?g.members.length+' 家影院':venue.name
+    const cities=new Set(g.members.map(v=>v.city))
+    const regional=map.getZoom()<10
+    const title=regional?(cities.size===1?venue.city+' · ':'')+g.n+' 场':multi?g.members.length+' 家影院':venue.name
     const short=title.length>10?title.slice(0,9)+'…':title
     const glow=Math.round(48+span*2.35)
-    const half=short.length*6.5+4
+    const half=short.length*(regional?7.2:6.5)+4
     const shift=Math.round(Math.min(Math.max(g.pos.x,half+6),size.x-half-6)-g.pos.x)
     let label=''
     for(const sign of [1,-1]){
@@ -216,41 +315,43 @@ const Atlas=(()=>{
      if(center.y<50||center.y>size.y-35||occupied.some(b=>b.intersects(rect)))continue
      if(entries.some(other=>other!==g&&rect.pad(.35).contains(other.pos)))continue
      occupied.push(rect)
-     label='<span class="caption '+(sign===-1?'above ':'')+(multi?'multi':'')+'" style="--below:'+(34+span)+'px;transform:translateX('+shift+'px)"></span>'
+     label='<span class="caption '+(sign===-1?'above ':'')+(regional?'region':multi?'multi':'')+'" style="--below:'+(34+span)+'px;transform:translateX('+shift+'px)"></span>'
      break
     }
     const icon=L.divIcon({className:'beacon'+(g.members.some(p=>p.id===fresh)?' new':''),iconSize:[48,48],iconAnchor:[24,24],html:svg+label})
     const marker=L.marker(multi?map.containerPointToLatLng(g.pos):venue.at,{icon,riseOnHover:true,keyboard:true,autoPanOnFocus:false})
     marker.on('click',()=>{
-     if(multi&&map.getZoom()<15.9){
-      map.fitBounds(g.members.map(p=>p.at),{padding:[80,80],maxZoom:16,animate:false})
-     }else choose(g.members)
+     if(regional)fit(g.members)
+     else if(multi&&map.getZoom()<17.9)fit(g.members,18)
+     else choose(g.members)
     }).addTo(layer)
     const button=marker.getElement()
     button.style.setProperty('--halo',glow+'px')
-    button.setAttribute('aria-label',title+'，'+g.n+' 场电影')
+    button.setAttribute('aria-label',regional?title+'，放大查看':title+'，'+g.n+' 场电影')
     if(label)button.querySelector('.caption').textContent=short
    }
    fresh=null
   }
-  if(!focus)fit()
-  if(selected&&!focus){
-   const xy=map.latLngToContainerPoint(selected.at),size=map.getSize()
-   if(xy.x<32||xy.y<65||xy.x>size.x-32||xy.y>size.y-72)
-    map.setView(selected.at,14.5,{animate:false})
-  }
+  if(focus&&selected)map.setView(selected.at,15)
+  else if(previous&&selected&&previous.zoom>=12&&previous.bounds.pad(-.12).contains(selected.at)){
+   map.setView(previous.center,previous.zoom)
+  }else if(selected)map.setView(selected.at,13.4)
+  else fit()
   plot()
   map.on('moveend',plot)
   let size=map.getSize()
   const resize=new ResizeObserver(()=>{
    if(size.x===el.clientWidth&&size.y===el.clientHeight)return
-   map.invalidateSize({pan:false})
+   map.invalidateSize({animate:false})
    size=map.getSize()
-   fit()
    plot()
   })
   resize.observe(el)
-  return {fit(){fit();plot()},remove(){resize.disconnect();map.remove()}}
+  return {
+   fit(){fit();plot()},
+   view(){return {center:map.getCenter(),bounds:map.getBounds(),zoom:map.getZoom()}},
+   remove(){resize.disconnect();map.remove()}
+  }
  }
- return {setup,footprints,cities}
+ return {setup,footprints}
 })()
