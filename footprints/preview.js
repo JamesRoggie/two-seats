@@ -9,7 +9,7 @@ const films=[
  ['穿普拉达的女王','The Devil Wears Prada',109,'0458352'],['哈利·波特与魔法石',"Harry Potter and the Sorcerer's Stone",152,'0241527'],
  ['新蝙蝠侠','The Batman',176,'1877830'],['阿凡达：水之道','Avatar: The Way of Water',192,'1630029'],['疯狂动物城2','Zootopia 2',108,'26443597'],
  ['阿凡达：火与烬','Avatar: Fire and Ash',197,'1757678'],['复仇者联盟5','Avengers: Doomsday',151,'21357150'],['穿普拉达的女王2','The Devil Wears Prada 2',119,'33612209']
-].map(([name,en,minutes,id])=>({name,en,minutes,poster:'../posters/tt'+id+'.jpg'}))
+].map(([name,en,minutes,id])=>({name,en,minutes,small:'covers/tt'+id+'.webp',poster:'../posters/tt'+id+'.jpg'}))
 const venues=[
  {id:1,city:'广州',name:'星汇影城',at:[23.1254,113.3167]},
  {id:2,city:'广州',name:'东山电影院',at:[23.1301,113.2945]},
@@ -27,7 +27,7 @@ const sheet=$('#sheet'),content=$('#content')
 const format=d=>d.replaceAll('-','.')
 const ordered=rows=>rows.slice().sort((a,b)=>b.date.localeCompare(a.date))
 const activeVenues=c=>venues.filter(v=>v.city===c).map(v=>({...v,visits:ordered(visits.filter(t=>t.place===v.id))}))
-const image=(f,cl='')=>f.poster?'<img alt="" class="'+cl+'" src="'+f.poster+'">':'<span class="noCover '+cl+'">双人座</span>'
+const image=(f,cl='')=>f.poster?'<img alt="" class="'+cl+'" src="'+(cl==='detailPoster'?f.poster:f.small)+'">':'<span class="noCover '+cl+'">双人座</span>'
 function toast(s){
  clearTimeout(timer)
  $('#toast').textContent=s;$('#toast').classList.add('on')
