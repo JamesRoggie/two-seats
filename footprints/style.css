@@ -15,6 +15,7 @@ button,div,section,main{min-width:0}
 .brand b{font-size:22px;font-weight:600;letter-spacing:1px;line-height:1.22}
 .brand small{font-size:10px;letter-spacing:1.48px;line-height:1.2;margin-top:4px;font-weight:500}
 #explain{font-size:12px;letter-spacing:1px;margin-right:10px;color:#adaeb4;min-height:44px;padding:0 7px}
+.mapView #explain{margin-right:-7px}
 #add{display:grid;place-items:center;width:44px;height:44px;margin-right:-7px;color:#dddde2}
 #stats{display:grid;grid-template-columns:repeat(2,1fr);margin:19px 10% 0;text-align:center}
 #stats div{position:relative}
@@ -31,18 +32,15 @@ body.mapView{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100v
 .leaflet-container canvas.leaflet-tile{image-rendering:auto}
 .leaflet-container{font:inherit;background-color:#0e1218;outline:none;z-index:0}
 .shade{z-index:1;pointer-events:none;background:linear-gradient(180deg,var(--bg) 0%,rgba(5,6,8,.36) 14%,transparent 26%,transparent 72%,rgba(5,6,8,.34) 89%,var(--bg) 100%),radial-gradient(ellipse at center,transparent 47%,#02030748 99%)}
-#fit,.key,.credits,.zoom{position:absolute;z-index:2}
-#fit,.zoom{color:#ececf2;border:1px solid #ffffff21;background:#0f1217ea;box-shadow:0 2px 12px #0002}
-#fit{top:20px;left:var(--pad);display:flex;align-items:center;height:38px;padding:0 14px;gap:8px;border-radius:24px;font-size:13px;letter-spacing:.4px}
-#fit svg{width:17px;height:17px}
-.zoom{right:var(--pad);top:20px;border-radius:24px;overflow:hidden}
-.zoom button{position:relative;display:grid;place-items:center;width:40px;height:42px}
+.key,.credits,.zoom{position:absolute;z-index:2}
+.zoom{color:#ececf2;border:1px solid #ffffff21;background:#0f1217ea;box-shadow:0 2px 12px #0002;display:flex;flex-direction:row-reverse;align-items:center;right:var(--pad);top:20px;border-radius:24px;overflow:hidden}
+.zoom button{position:relative;display:grid;place-items:center;width:44px;height:42px;touch-action:manipulation}
 .zoom button:disabled{opacity:.35;cursor:default}
 .zoom button:before,.zoom button[data-zoom=in]:after{content:"";display:block;position:absolute;width:14px;height:1.5px;background:currentColor;border-radius:3px}
 .zoom button[data-zoom=in]:after{transform:rotate(90deg)}
-.zoom:after{content:"";position:absolute;top:50%;left:9px;right:9px;height:1px;background:#ffffff1e}
+.zoom:after{content:"";position:absolute;left:50%;top:10px;bottom:10px;width:1px;background:#ffffff24;pointer-events:none}
 #pickFrame .zoom{right:9px;top:9px}
-#pickFrame .zoom button{width:35px;height:36px}
+#pickFrame .zoom button{width:40px;height:38px}
 .key,.credits{bottom:12px;font-size:11px;color:#a9aab0;line-height:16px}
 .key{left:var(--pad);pointer-events:none;display:flex;align-items:center;gap:7px}
 .key i{height:5px;width:5px;box-shadow:0 0 6px #ffbb6e;background:var(--gold);border-radius:50%}
@@ -101,12 +99,20 @@ input::-webkit-date-and-time-value{text-align:left;margin:0}
 .aim{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--gold);box-shadow:0 0 0 7px #ffc77a33,0 1px 10px #000b;border-radius:100%;height:9px;width:9px;pointer-events:none}
 #toast{opacity:0;pointer-events:none;position:fixed;bottom:calc(96px + env(safe-area-inset-bottom));background:#27282dee;left:50%;transform:translateX(-50%);font-size:13px;padding:12px 18px;border-radius:32px;white-space:nowrap;transition:opacity .15s;z-index:12}
 #toast.on{opacity:1}
+#toast.on button{pointer-events:auto}
+#toast button{padding:12px;color:var(--gold);margin:-12px -5px -12px 6px}
+#toast:not(.on){visibility:hidden}
+#placeHint{font-size:13px;color:#afb0b9;margin-top:10px;line-height:1.55}
+#matches{background:#1b1c21;border-radius:10px;margin-top:5px;max-height:145px;overflow-y:auto}
+#matches:empty{display:none}
+#matches button{display:block;text-align:left;padding:12px 14px;width:100%;font-size:14px;border-bottom:1px solid #ffffff0c}
+#matches small{color:#a7a7b2;margin-left:7px}
 @media(max-height:620px){
  .mapView .mast{padding-top:calc(9px + env(safe-area-inset-top));padding-bottom:0}
  #stats{margin-top:8px}
  #stats b{font-size:23px}
  #stats small{margin-top:1px;font-size:11px}
- #fit,.zoom{top:11px}
+ .zoom{top:11px}
  .mapView nav{padding-top:5px;padding-bottom:max(5px,env(safe-area-inset-bottom))}
  .mapView nav button{padding-bottom:8px}
 }

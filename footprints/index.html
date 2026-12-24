@@ -8,13 +8,13 @@
 <link rel="icon" href="data:,">
 <title>双人座 · 足迹预览</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body class="mapView">
 <header class="mast">
   <div class="brand" aria-label="双人座 TWO SEATS"><b>双人座</b><small>TWO SEATS</small></div>
   <button id="explain">设计预览</button>
-  <button id="add" aria-label="添加一场观影"><svg viewBox="0 0 30 30" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.05"><circle cx="15" cy="15" r="14"/><path d="M8 15H22M15 8V22"/></svg></button>
+  <button hidden id="add" aria-label="添加一场观影"><svg viewBox="0 0 30 30" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.05"><circle cx="15" cy="15" r="14"/><path d="M8 15H22M15 8V22"/></svg></button>
 </header>
 <main>
   <section id="traces">
@@ -22,7 +22,6 @@
     <div class="mapFrame">
       <div id="map" role="region" aria-label="观影足迹地图，可拖动和缩放"></div>
       <div class="shade"></div>
-      <button id="fit" aria-label="缩放至全部足迹"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"><path d="M4 9V5Q4 4 5 4H9M15 4H19Q20 4 20 5V9M20 15V19Q20 20 19 20H15M9 20H5Q4 20 4 19V15"/><circle cx="12" cy="12" r="2.4"/></svg>全部足迹</button>
       <div class="zoom" role="group" aria-label="地图缩放">
         <button type="button" data-zoom="in" aria-label="放大地图"></button>
         <button type="button" data-zoom="out" aria-label="缩小地图"></button>
@@ -36,10 +35,10 @@
 </main>
 <nav aria-label="馆内导航"><button>看过</button><button>想看</button><button aria-current="page">足迹</button></nav>
 <dialog id="sheet"><div id="content"></div></dialog>
-<div id="toast" role="status"></div>
+<div id="toast" role="status"><span></span><button hidden>查看足迹 ›</button></div>
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/mvt.js"></script>
-<script src="map.js?v=3"></script>
-<script src="preview.js?v=3"></script>
+<script src="map.js?v=4"></script>
+<script src="preview.js?v=4"></script>
 </body>
 </html>

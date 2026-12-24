@@ -206,7 +206,7 @@ const Atlas=(()=>{
     const point=map.latLngToContainerPoint(at)
     const margin=picking?10:45
     if(point.x<20||point.y<margin||point.x>size.x-20||point.y>size.y-margin)continue
-    if((point.x>size.x-76&&point.y<118)||(!picking&&point.x<135&&point.y<72))continue
+    if(point.x>size.x-135&&point.y<76)continue
     if(exclude.some(p=>p.distanceTo(point)<(picking?54:place?74:78)))continue
     exclude.push(point);seen.add(name)
     const span=document.createElement('span')
@@ -277,6 +277,7 @@ const Atlas=(()=>{
  }
  function footprints(el,places,choose,fresh,focus,previous){
   const selected=places.find(p=>p.id===fresh)
+  const home=places.filter(p=>p.city.replace(/市$/,'')==='广州')
   const map=setup(el)
   const layer=L.layerGroup().addTo(map)
   function fit(group=places,maxZoom=13.4){
@@ -336,7 +337,7 @@ const Atlas=(()=>{
   else if(previous&&selected&&previous.zoom>=12&&previous.bounds.pad(-.12).contains(selected.at)){
    map.setView(previous.center,previous.zoom)
   }else if(selected)map.setView(selected.at,13.4)
-  else fit()
+  else fit(home.length?home:places)
   plot()
   map.on('moveend',plot)
   let size=map.getSize()
@@ -348,7 +349,6 @@ const Atlas=(()=>{
   })
   resize.observe(el)
   return {
-   fit(){fit();plot()},
    view(){return {center:map.getCenter(),bounds:map.getBounds(),zoom:map.getZoom()}},
    remove(){resize.disconnect();map.remove()}
   }
