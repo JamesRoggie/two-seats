@@ -1,5 +1,6 @@
 """Offline mobile regression checks. Run with Python Playwright and Chromium."""
 from pathlib import Path
+import json
 from shutil import which
 from playwright.sync_api import sync_playwright
 
@@ -40,7 +41,30 @@ def check(browser):
        && !coverFor({douban:'6722879',name:'她',year:'2016'})
        && verified.every(a=>dbList.list.some(({m})=>m.poster===a.url && edition(m)===a))
     }""")
+    catalog = json.loads((ROOT/'imp-catalog.json').read_text(encoding='utf-8'))
+    count = sum(n if isinstance(n,int) else 1+len(n)
+                for rows in catalog.values() for _,_,n in rows)
+    assert page.evaluate("dbList.list.reduce((n,e)=>n+(e.imp?.count||0),0)") == count
+    assert page.evaluate("""() => {
+       const set=q=>impFor(results(dbList,q).movies[0])?.sets[0]
+       return set('沙丘 1984').group==='1984' && set('沙丘 2021').group==='2021'
+          && set('玩具总动员5').n>=21 && set('千与千寻').group==='2002'
+          && set('流浪地球2').group==='intl/china/2023'
+          && impEntry('2016/la_la_land_ver3').m.name==='爱乐之城'
+          && !impEntry('2012/act_of_valor_ver3')
+          && impEntry('2012/act_of_valor_ver4')
+          && !impPage('https://notimpawards.com/2016/la_la_land.html')
+          && !impPage('https://www.impawards.com/2016/index.html')
+          && impPage('https://www.impawards.com/2016/la_la_land_ver3_xxlg.html')==='2016/la_la_land_ver3'
+          && impHD(800,1200) && !impHD(799,1200) && !impHD(1800,1200)
+    }""")
     page.tap('.result')
+    page.tap('.impPick')
+    assert page.locator('.impThumbs button').count()>=20
+    page.tap('.impThumbs button:nth-child(3)')
+    page.wait_for_selector('.impLarge .btn:enabled')
+    assert '2025 × 3000' in page.inner_text('.impLarge p')
+    page.tap('.impLarge .btn')
     assert page.input_value('[name=en]') == 'La La Land'
     page.tap('#record button.primary')
     page.wait_for_selector('#movie')
@@ -53,6 +77,18 @@ def check(browser):
     page.tap('#online')
     page.wait_for_function("document.querySelector('#hint').textContent.includes('补搜暂不可用')")
     assert page.locator('.result').first.inner_text().startswith('沙丘')
+    page.fill('#search input','')
+    page.tap('#impScope')
+    page.wait_for_selector('.result')
+    page.select_option('#impFilters select:first-child','festival')
+    page.wait_for_function("document.querySelector('.result')?.innerText.includes('电影节')")
+    page.tap('#nextPage')
+    assert page.locator('.result').count()>18
+    page.fill('#search input','https://www.impawards.com/2016/la_la_land_ver3.html')
+    page.tap('#search button')
+    page.tap('.result')
+    page.wait_for_selector('.impLarge .btn:enabled')
+    assert '2025 × 3000' in page.inner_text('.impLarge p')
     assert not errors, errors
 
 

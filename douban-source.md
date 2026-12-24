@@ -19,7 +19,11 @@
 
 ## 搜索和 IMP Awards
 
-- [IMP Awards](https://www.impawards.com/) 电影页中标有 High resolution official theatrical movie poster 的竖版海报按影片逐张核对，已收录的版本在 studio-catalog 中带有原始页面地址、IMDb 编号和实测像素。为避免 HTTP 跳转造成加载失败，posters 目录按影片编号存放对应文件，并从站点 HTTPS 地址提供。图像版权归原权利人。IMP Awards 是海报资料库，未接入其全站实时搜索。海报可能为预告版、地区版或重映版。
+- [IMP Awards](https://www.impawards.com/) 的[电影主目录](https://www.impawards.com/gallery.html)、[国际分区](https://www.impawards.com/intl/)、[电视](https://www.impawards.com/tv/std.html)和[电影节](https://www.impawards.com/festival/std.html)整理为 imp-catalog.json。首次整理覆盖 1912 至 2027 年主目录和从国际分区、月度新闻及档案中找到的 62 个国际分区，共 1,730 个目录。目录中无文件名或无海报的条目不计入，完全相同的页面地址只收录一次。新发布或未列入这些公开目录的版本可能暂时缺失。
+- 目录只含片名与海报页路径。每行依次为片名、首个页面的文件名和版本信息。连续编号用数量表示，其他情况保留余下的文件名以处理跳号等情况。目录搜索在浏览器内完成，不自动访问 IMP 搜索表单。程序优先按已核对的页面和影片编号关联，其他候选按原名或英文名及年份匹配。部分影片只有外文名。IMP 专区支持按类别和年份筛选，也可以粘贴单张海报的详情页地址。
+- tools/imp_catalog.py 根据站点公开的 std.html 列表生成目录。每天尝试检查最近年份、首页提到的分区和一部分历史目录。更新失败时保留已有数据。直接更新时运行 `python3 tools/imp_catalog.py`。初次导入用 `--from-cache` 指向保存各分区 std.html 的目录，文件名中的斜杠换为下划线。
+- 原先逐一核实的 IMP 版本继续从 posters 目录提供。其他海报按需通过 [images.weserv.nl](https://images.weserv.nl/) 加载，服务会接收到公开图片网址及访问设备的网络请求，不上传私人照片、片单或配对信息。选图时检查实际像素与比例，至少 800 × 1200 的竖版才可设为封面。如需确认版本，可在大图页查看原始出处。
+- IMP Awards 收录的海报包含不同地区、预告、角色、重映和特别版本。入选目录及尺寸检查本身不保证每张都是片方正式发行海报。图像版权归各自的权利人。用户已保存的自选封面不会因目录更新而被替换。
 - douban.json 各行保留原有七个字段，后面依次可选 IMDb 编号、主要外文片名、不同的原名和中国大陆上映日期数组。片名通过影片编号、年份等核对。结合猫眼时优先使用已核对的跨站编号，再核对片名和档期。重映和同名翻拍可能有差异，不能只靠片名认定。
 - 本站为个人非商业用途。Information courtesy of IMDb (https://www.imdb.com). Used with permission. 参见 [IMDb 非商业数据集和使用条件](https://developer.imdb.com/non-commercial-datasets/)。IMDb 编号用于关联影片，不能据此判定一张海报的发行来源。
 - 片名优先在浏览器内匹配。没有精确匹配且结果较少时，或点击「联网补搜」时，将搜索词发送到 Cinemeta。按编号请求电影片长，搜索结果可能包含同名或相近影片。补搜不发送观影记录、配对信息或照片。联网失败不会清空已有匹配。

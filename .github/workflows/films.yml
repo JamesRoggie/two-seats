@@ -21,14 +21,17 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/film-tools"
           "$RUNNER_TEMP/film-tools/bin/pip" install --only-binary=:all: beautifulsoup4==4.14.3 pillow==12.2.0
           "$RUNNER_TEMP/film-tools/bin/python" tools/posters.py
+      - name: Refresh public IMP Awards gallery indexes
+        continue-on-error: true
+        run: python3 tools/imp_catalog.py
       - name: Publish updated schedule on the existing Pages site
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git diff --quiet -- releases.json index.html && exit 0
+          git diff --quiet -- releases.json index.html imp-catalog.json && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add releases.json index.html
+          git add releases.json index.html imp-catalog.json
           git commit -m "Refresh film listings and publisher artwork"
           git push origin HEAD:main
           gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
