@@ -1,0 +1,39 @@
+@import "map-ui.css?v=6";
+:root{--bg:#050506;--gold:#ffdbab;--pad:6%}
+body.withMap{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100vh;height:100dvh;min-height:420px}
+.withMap main{height:100%;min-height:0;display:flex;flex-direction:column;padding:0}
+.withMap nav{position:relative;padding-bottom:max(22px,env(safe-area-inset-bottom))}
+.withMap header{padding-inline:var(--pad)}
+.withMap main,.withMap header{min-width:0}
+.withMap #tools{text-align:left}
+#mapActions{display:flex;align-items:center;gap:10px}
+#pending{color:#ecd5b6;font-size:13px;min-height:42px;padding:0 4px}
+#mapOptions{display:grid;place-items:center;width:42px;height:42px;margin-right:-10px;color:#c8c9ce}
+.mapInfo{color:#bdbec7;font-size:14px;line-height:1.7}
+.mapInfo a,.mapLink{color:inherit;text-underline-offset:4px}
+.mapLink{font-size:14px;display:inline-block;padding:12px 0}
+.venueChoice{overflow-wrap:anywhere}
+.venueChoice small{display:block;font-size:12px;margin-top:5px}
+#adjustVenue{margin-top:24px}
+#mapToast{position:fixed;bottom:calc(98px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font-size:13px;white-space:nowrap;background:#26282ff5;color:#ffedd8;border-radius:26px;padding:13px 20px;z-index:6;box-shadow:0 3px 18px #0003}
+#showPlace{padding:6px 0 10px;color:#f3d7b7;font-size:13px}
+#visitText{margin-bottom:2px}
+.venueFields{margin-bottom:15px}
+.venueFields [hidden],.mapFrame [hidden]{display:none!important}
+.venueFields #name{margin:0}
+.venueFields .block{display:block;border-radius:10px;background:#212227;width:100%;margin-top:3px;font-size:14px}
+.venueFields #manual{background:none;border:0;font-size:13px}
+.venueFields .skipMap{display:flex;align-items:center;gap:8px;padding:6px 0;color:#bcbcc5;font-size:13px}
+.skipMap input{margin:0;width:17px;height:17px;accent-color:#f4d5ad}
+.venueFields #matches,.venueFields #placeCard{overflow-wrap:anywhere}
+.venueFields label,#recordNotice{font-size:13px;color:#b7b7c0}
+#recordNotice{margin-top:6px}
+#applyPlace{margin-top:15px}
+body:has(dialog[open]){overflow:hidden}
+@media(max-height:620px){
+ .withMap header{height:calc(58px + env(safe-area-inset-top));padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:0}
+ #stats{margin-top:8px}#stats b{font-size:23px}#stats small{margin-top:1px}
+ .zoom,.credits{top:10px}
+ .withMap nav{padding-bottom:max(5px,env(safe-area-inset-bottom))}
+ .withMap nav button{padding-bottom:8px}
+}

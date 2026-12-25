@@ -1,6 +1,7 @@
 // Leaflet zoom n uses OpenFreeMap's 512px tiles at source zoom n-1.
 // The overview and both sample neighbourhoods also work without a live tile server.
 const Atlas=(()=>{
+ const assets=new URL('.',document.currentScript.src)
  const areas={
   0:[[0,0,0,0]],3:[[6,2,7,4]],4:[[12,5,13,7]],5:[[25,12,27,14]],
   8:[[208,110,209,112],[213,104,214,105]],10:[[833,443,834,445],[857,417,858,419]],
@@ -37,7 +38,7 @@ const Atlas=(()=>{
   const local=isLocal(z,x,y)
   const url=local?'maps/'+(z===12?'':z+'-')+x+'-'+y+'.pbf':
    (await endpoint()).replace('{z}',z).replace('{x}',x).replace('{y}',y)
-  const data=await request(url,local?10000:6500)
+  const data=await request(new URL(url,assets).href,local?10000:6500)
   return {tile:new MapTile.VectorTile(new MapTile.Pbf(data)),x,y,z}
  }
  function vectorTile(z,x,y){
@@ -352,7 +353,8 @@ const Atlas=(()=>{
    }
    fresh=null
   }
-  if(focus&&selected)map.setView(selected.at,15)
+  if(!places.length)map.setView([23.114,113.315],11.9)
+  else if(focus&&selected)map.setView(selected.at,15)
   else if(previous&&selected&&previous.zoom>=12&&previous.bounds.pad(-.12).contains(selected.at)){
    map.setView(previous.center,previous.zoom)
   }else if(selected)map.setView(selected.at,13.4)

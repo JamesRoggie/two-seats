@@ -5,9 +5,10 @@ const Finder=(()=>{
  const plain=value=>key(value).replace(/电影院|电影城|影院|影城|影剧院|电影|激光|巨幕|cinity|imax|杜比|4dx|led|店/g,'')
  const branded=/^(万达|金逸|飞扬|百丽宫|横店|cgv|中影|华夏|上影|博纳|星汇|大地|保利|幸福蓝海|嘉禾|卢米埃)(国际)?$/
  const files=new Map()
+ const assets=new URL('.',document.currentScript.src)
  function json(path){
   if(!files.has(path)){
-   const p=fetch(path,{credentials:'omit'}).then(r=>{
+   const p=fetch(new URL(path,assets),{credentials:'omit',signal:AbortSignal.timeout?.(10000)}).then(r=>{
     if(!r.ok)throw Error('影院目录加载失败')
     return r.json()
    }).catch(err=>{files.delete(path);throw err})
@@ -63,7 +64,7 @@ const Finder=(()=>{
   const [first,second]=results
   // Never infer a branch from brand alone, even if the local index contains just one.
   const distinct=first&&(!second||first.score>second.score&&second.score<88)
-  const exact=distinct&&first.score>=88&&stripped.length>=2&&!branded.test(stripped)&&!(first.score===88&&branded.test(plain(first.r.name)))
+  const exact=distinct&&first.score>=88&&(stripped.length>=2||first.score===100&&q.length>=3)&&!branded.test(stripped)&&!(first.score===88&&branded.test(plain(first.r.name)))
   return {rows:results.map(t=>t.r),match:exact?first.r:null}
  }
  function getCoordinates(raw,kind){
