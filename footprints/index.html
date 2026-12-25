@@ -8,7 +8,7 @@
 <link rel="icon" href="data:,">
 <title>双人座 · 足迹预览</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body class="mapView">
 <header class="mast">
@@ -26,8 +26,7 @@
         <button type="button" data-zoom="in" aria-label="放大地图"></button>
         <button type="button" data-zoom="out" aria-label="缩小地图"></button>
       </div>
-      <div class="key"><i></i>每一点是一场电影</div>
-      <a class="credits" href="credits.html" aria-label="地图来源与版权">© OpenStreetMap · OpenFreeMap</a>
+      <button class="credits" aria-label="地图来源与版权"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="10" cy="10" r="8.2"/><path d="M10 8.5v6"/><circle cx="10" cy="5.8" r=".95" fill="currentColor" stroke="none"/></svg></button>
     </div>
   </section>
   <section id="shelf" hidden></section>
@@ -38,7 +37,9 @@
 <div id="toast" role="status"><span></span><button hidden>查看足迹 ›</button></div>
 <script src="vendor/leaflet.js"></script>
 <script src="vendor/mvt.js"></script>
-<script src="map.js?v=4"></script>
-<script src="preview.js?v=4"></script>
+<script src="map.js?v=5"></script>
+<script src="vendor/coordtransform.js"></script>
+<script src="finder.js?v=5"></script>
+<script src="preview.js?v=5"></script>
 </body>
 </html>

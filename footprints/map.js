@@ -4,10 +4,16 @@ const Atlas=(()=>{
  const areas={
   0:[[0,0,0,0]],3:[[6,2,7,4]],4:[[12,5,13,7]],5:[[25,12,27,14]],
   8:[[208,110,209,112],[213,104,214,105]],10:[[833,443,834,445],[857,417,858,419]],
-  12:[[3336,1776,3337,1778],[3429,1673,3430,1674]]
+  11:[[1667,888,1669,889]],
+  12:[[3336,1776,3337,1778],[3429,1673,3430,1674]],
+  14:[[13351,7114,13352,7115],[13348,7108,13349,7109]]
  }
  const isLocal=(z,x,y)=>areas[z]?.some(([w,n,e,s])=>x>=w&&x<=e&&y>=n&&y<=s)
  const cache=new Map()
+ let leaving=false
+ window.addEventListener('beforeunload',()=>{leaving=true})
+ window.addEventListener('pagehide',()=>{leaving=true})
+ window.addEventListener('pageshow',()=>{leaving=false})
  const paintOrder=['landcover','park','landuse','waterway','water','building','transportation']
  let server
  async function request(url,timeout){
@@ -44,7 +50,7 @@ const Atlas=(()=>{
  }
  // Reuse a coarser tile while the requested detail is on the way.
  async function parentTile(z,x,y){
-  while(z>0){
+  while(z>0&&!leaving){
    z--;x=Math.floor(x/2);y=Math.floor(y/2)
    if(isLocal(z,x,y)||cache.has(z+'/'+x+'/'+y)){
     try{return await vectorTile(z,x,y)}catch{}
@@ -125,6 +131,9 @@ const Atlas=(()=>{
     done(null,canvas)
    },async err=>{
     clearTimeout(timer);finished=true
+    // WebKit can reject outstanding requests before dispatching pagehide.
+    if(!leaving&&!coarse)await new Promise(resolve=>setTimeout(resolve,100))
+    if(leaving||canvas.discarded||!this._map)return
     const parent=await fallback()
     if(canvas.discarded||!this._map)return
     canvas.simplified=true
@@ -228,7 +237,7 @@ const Atlas=(()=>{
  }
  function setup(el,center,zoom){
   const map=L.map(el,{zoomControl:false,attributionControl:false,zoomSnap:.1,zoomDelta:1,
-    touchZoom:true,boxZoom:false,scrollWheelZoom:true,maxBoundsViscosity:1,
+    touchZoom:true,boxZoom:false,scrollWheelZoom:true,maxBoundsViscosity:1,inertia:el.id!=='pickMap',
     fadeAnimation:false,zoomAnimation:false,markerZoomAnimation:false,bounceAtZoomLimits:false,
     maxZoom:18,minZoom:Math.max(1,Math.ceil(Math.log2(Math.max(el.clientWidth,el.clientHeight)/256)*10)/10),
     maxBounds:[[-85.051128, -180],[85.051128,180]]})
@@ -275,6 +284,16 @@ const Atlas=(()=>{
   }
   return {span,svg:'<svg viewBox="0 0 48 48" aria-hidden="true" width="48" height="48">'+dots.join('')+'</svg>'}
  }
+ const captions={m207:'正佳飞扬',m209:'中华广场',m7256:'乐峰飞扬',m16769:'万胜围万达',m234:'和平影都',m220:'曹杨影城',m41965:'华夏 · 剑桥郡'}
+ function caption(venue){
+  if(captions[venue.code])return captions[venue.code]
+  const name=venue.name
+  if(name.length<=8)return name
+  const short=name.replace(/IMAX|CINITY|LED|激光|巨幕|国际|电影城|电影院|影城|影院/gi,'')
+   .replace(/[（(]/g,' · ').replace(/[）)]/g,'').replace(/店$/,'').replace(/\s+/g,' ').replace(/^[ ·]+|[ ·]+$/g,'')
+  const label=short.length>=2?short:name
+  return label.length>10?label.slice(0,9).replace(/[（(· ]+$/,'')+'…':label
+ }
  function footprints(el,places,choose,fresh,focus,previous){
   const selected=places.find(p=>p.id===fresh)
   const home=places.filter(p=>p.city.replace(/市$/,'')==='广州')
@@ -305,7 +324,7 @@ const Atlas=(()=>{
     const cities=new Set(g.members.map(v=>v.city))
     const regional=map.getZoom()<10
     const title=regional?(cities.size===1?venue.city+' · ':'')+g.n+' 场':multi?g.members.length+' 家影院':venue.name
-    const short=title.length>10?title.slice(0,9)+'…':title
+    const short=regional||multi?title:caption(venue)
     const glow=Math.round(48+span*2.35)
     const half=short.length*(regional?7.2:6.5)+4
     const shift=Math.round(Math.min(Math.max(g.pos.x,half+6),size.x-half-6)-g.pos.x)

@@ -32,7 +32,7 @@ body.mapView{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100v
 .leaflet-container canvas.leaflet-tile{image-rendering:auto}
 .leaflet-container{font:inherit;background-color:#0e1218;outline:none;z-index:0}
 .shade{z-index:1;pointer-events:none;background:linear-gradient(180deg,var(--bg) 0%,rgba(5,6,8,.36) 14%,transparent 26%,transparent 72%,rgba(5,6,8,.34) 89%,var(--bg) 100%),radial-gradient(ellipse at center,transparent 47%,#02030748 99%)}
-.key,.credits,.zoom{position:absolute;z-index:2}
+.credits,.zoom{position:absolute;z-index:2}
 .zoom{color:#ececf2;border:1px solid #ffffff21;background:#0f1217ea;box-shadow:0 2px 12px #0002;display:flex;flex-direction:row-reverse;align-items:center;right:var(--pad);top:20px;border-radius:24px;overflow:hidden}
 .zoom button{position:relative;display:grid;place-items:center;width:44px;height:42px;touch-action:manipulation}
 .zoom button:disabled{opacity:.35;cursor:default}
@@ -41,10 +41,7 @@ body.mapView{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100v
 .zoom:after{content:"";position:absolute;left:50%;top:10px;bottom:10px;width:1px;background:#ffffff24;pointer-events:none}
 #pickFrame .zoom{right:9px;top:9px}
 #pickFrame .zoom button{width:40px;height:38px}
-.key,.credits{bottom:12px;font-size:11px;color:#a9aab0;line-height:16px}
-.key{left:var(--pad);pointer-events:none;display:flex;align-items:center;gap:7px}
-.key i{height:5px;width:5px;box-shadow:0 0 6px #ffbb6e;background:var(--gold);border-radius:50%}
-.credits{right:var(--pad);font-size:9px;text-decoration:none;color:#9c9fa8}
+.credits{left:calc(var(--pad) - 12px);top:20px;height:42px;width:42px;display:grid;place-items:center;color:#b3bac6;opacity:.85}
 .beacon{background:none;border:0;overflow:visible;display:flex;align-items:center;justify-content:center}
 .beacon svg{position:absolute;overflow:visible;pointer-events:none;filter:drop-shadow(0 0 3px #ffae58ac)}
 .beacon:before{position:absolute;content:'';width:var(--halo);height:var(--halo);background:radial-gradient(circle,#ffb75643,transparent 66%);pointer-events:none}
@@ -56,7 +53,7 @@ body.mapView{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100v
 .beacon .multi{font-size:11px}
 .beacon .region{font-size:14px;font-weight:550;color:#ffebd1}
 .roadLabel.locality span{font-size:12px;color:#929daa;letter-spacing:1px;text-shadow:0 1px 3px #0a0f15,0 0 4px #0d131b}
-.leaflet-container.simplified::after{content:"当前为简图";position:absolute;bottom:42px;left:50%;transform:translateX(-50%);font-size:11px;color:#b5b9c4;background:#101319dd;padding:4px 10px;border-radius:14px;pointer-events:none;z-index:550}
+.leaflet-container.simplified::after{content:"简图";position:absolute;top:24px;left:50%;transform:translateX(-50%);font-size:11px;color:#b5b9c4;background:#101319dd;padding:4px 10px;border-radius:14px;pointer-events:none;z-index:550}
 .beacon:focus-visible{border-radius:50%;outline:1px solid var(--gold)}
 .beacon.new svg{animation:appear .7s ease}
 @keyframes appear{0%{transform:scale(.7);opacity:.1}45%{transform:scale(1.26);filter:drop-shadow(0 0 8px #ffd493)}100%{transform:scale(1)}}
@@ -95,26 +92,49 @@ input::-webkit-date-and-time-value{text-align:left;margin:0}
 .choice b{overflow-wrap:anywhere}
 .choice span{flex:none}
 #pickFrame{position:relative;margin:12px 0}
-#pickMap{height:250px;height:clamp(202px,32dvh,355px);border-radius:12px}
 .aim{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--gold);box-shadow:0 0 0 7px #ffc77a33,0 1px 10px #000b;border-radius:100%;height:9px;width:9px;pointer-events:none}
 #toast{opacity:0;pointer-events:none;position:fixed;bottom:calc(96px + env(safe-area-inset-bottom));background:#27282dee;left:50%;transform:translateX(-50%);font-size:13px;padding:12px 18px;border-radius:32px;white-space:nowrap;transition:opacity .15s;z-index:12}
 #toast.on{opacity:1}
 #toast.on button{pointer-events:auto}
 #toast button{padding:12px;color:var(--gold);margin:-12px -5px -12px 6px}
 #toast:not(.on){visibility:hidden}
-#placeHint{font-size:13px;color:#afb0b9;margin-top:10px;line-height:1.55}
-#matches{background:#1b1c21;border-radius:10px;margin-top:5px;max-height:145px;overflow-y:auto}
+#placeHint{font-size:13px;color:#b9bbc5;margin-top:10px;line-height:1.55}
+#placeHint:empty{display:none}
+#matches{max-height:min(31vh,224px);overflow-y:auto;overscroll-behavior:contain;margin:6px 0 0;border-radius:10px;background:#18191e}
 #matches:empty{display:none}
-#matches button{display:block;text-align:left;padding:12px 14px;width:100%;font-size:14px;border-bottom:1px solid #ffffff0c}
-#matches small{color:#a7a7b2;margin-left:7px}
+#matches button{display:block;text-align:left;padding:11px 13px;width:100%;font-size:14px;border-bottom:1px solid #ffffff0d}
+#matches small,#placeCard small{color:#a7a9b3;display:block;margin-top:5px;font-size:12px;line-height:1.55}
+#matches em{font-style:normal;font-size:11px;margin-left:8px;color:var(--gold);white-space:nowrap}
+#placeCard{margin-top:10px;background:#1a1b21;border-radius:11px;padding:13px 14px}
+#placeCard b{font-weight:500;font-size:15px}
+#placeCard small:last-child{color:var(--gold)}
+#nameRow{display:flex;align-items:center;position:relative}
+#name{padding-right:38px;margin-top:0}
+#clearSite{position:absolute;right:2px;width:40px;height:42px;font-size:19px;color:#adb0bc}
+#nameLabel{margin-bottom:7px}
+#manualActions{display:flex;gap:20px;align-items:center;margin:4px 0 0;flex-wrap:wrap;row-gap:0}
+#manualActions>*{font-size:13px;text-decoration:none;color:#d5d6dc;line-height:39px}
+#manualActions button:first-child{color:var(--gold)}
+#pasteBox{padding:10px 0 0}
+#pasteBox label{margin-top:3px;font-size:12px}
+#pasteBox .block{padding:10px}
+#pinStatus{font-size:12px;color:#bebec7;line-height:1.6;margin:6px 0}
+#pickFrame{isolation:isolate}
+#pickMap{height:clamp(170px,25dvh,255px);border-radius:12px}
+#pickMap .stationExit{display:grid;place-items:center;border:1px solid #6383a0;border-radius:4px;background:#182d3f;color:#c9e2fa;font:600 11px -apple-system,BlinkMacSystemFont,sans-serif;box-shadow:0 1px 4px #0007}
+#pickFrame .aim.unsigned{background:transparent;border:1.4px solid #ffc679;box-shadow:0 0 0 7px #ffc77a1f;height:13px;width:13px}
+#entry .split>*:first-child{flex:1.3}
+#entry input[type=date]{padding-left:10px;padding-right:5px}
+#entry .block{margin-top:9px}
+#entry .info{font-size:13px}
 @media(max-height:620px){
  .mapView .mast{padding-top:calc(9px + env(safe-area-inset-top));padding-bottom:0}
  #stats{margin-top:8px}
  #stats b{font-size:23px}
  #stats small{margin-top:1px;font-size:11px}
- .zoom{top:11px}
+ .zoom,.credits{top:11px}
  .mapView nav{padding-top:5px;padding-bottom:max(5px,env(safe-area-inset-bottom))}
  .mapView nav button{padding-bottom:8px}
 }
-@media(max-width:355px){.credits{font-size:8px}.key{font-size:10px}.beacon .caption{font-size:11px}}
+@media(max-width:355px){.beacon .caption{font-size:11px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
