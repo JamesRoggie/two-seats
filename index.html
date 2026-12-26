@@ -22,7 +22,7 @@ nav,#mode{visibility:hidden}.live nav,.live #mode{visibility:visible}.grid>*{min
 #book .route{background:radial-gradient(ellipse at center,#18293d,#090c11);padding:8% 6%;margin:30px 0}
 #book .route span{color:#ffe1ac;text-shadow:0 0 10px #feba53;margin-right:10px}
 
-#book aside article,#glow div{
+#book aside article,#glow .field{
 background:
 radial-gradient(ellipse 69% 36% at 24% 26%,var(--a),transparent 100%),
 radial-gradient(ellipse 64% 40% at 78% 30%,var(--b),transparent 100%),
@@ -48,39 +48,50 @@ nav:after{width:calc(82% / 3);height:2px;background:#fafafa;border-radius:2px;tr
 nav{grid-template-columns:9% repeat(3,1fr) 9%}
 nav button:first-child{grid-column:2}
 #book footer{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
-/* The same transition layer carries both the dark wash and the screen edge. */
+/* Each slide owns one opaque backdrop. Crossfade only the incoming layer. */
 #glow{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:#030306}
-#glow>div{position:absolute;inset:0;overflow:hidden;animation:blend .55s ease both;
- --a:#10121c;--b:#151724;--c:#1e1f2a;--d:#121420;--e:#0e1018}
-@keyframes blend{from{opacity:0}to{opacity:1}}
-#glow .wash{position:absolute;filter:blur(var(--blur)) saturate(1.25) brightness(.55);transform:scale(1.21,1.13);opacity:.47;mix-blend-mode:screen}
-#glow>div:after{content:"";position:absolute;inset:0;background:linear-gradient(#020206d1,transparent 29%,transparent 55%,#03030794 77%,#030306 95%)}
+#glow>div{position:absolute;inset:0;overflow:hidden;isolation:isolate;background:#070709;
+ --a:#101010;--b:#121212;--c:#171717;--d:#111;--e:#101010}
+#glow .field{position:absolute;inset:0}
+#glow .wash,#glow .reflection{position:absolute;left:50%;top:44%;width:32px;height:48px;
+ transform:translate(-50%,-50%) scale(var(--sx),var(--sy));pointer-events:none}
+#glow :is(canvas,img){display:block;width:100%;height:100%;aspect-ratio:auto;object-fit:fill;background:transparent}
+#glow .wash>*{filter:blur(4px) saturate(1.45) brightness(.52);opacity:.58}
+#glow .sampled .wash>*{opacity:.24}
+#glow .field:after{content:"";position:absolute;inset:0;background:linear-gradient(#020205eb,transparent 33%,transparent 50%,#030306b0 75%,#030306 94%)}
 #glow:not(:empty)~nav{background:none}
-/* The clipped window ends at the actual title. Only the edge fades here. */
+/* A square top and two straight sides. Clip the fade to this card's title. */
 #glow .upper{position:absolute;inset:0 0 auto;height:var(--cut,0px);overflow:hidden;z-index:1;
- --fade:linear-gradient(to top,transparent 0,rgba(0,0,0,.1) calc(.2 * var(--rise)),rgba(0,0,0,.5) calc(.5 * var(--rise)),rgba(0,0,0,.9) calc(.8 * var(--rise)),#000 var(--rise));
+ --fade:linear-gradient(to top,transparent,rgba(0,0,0,.1) calc(.2 * var(--rise)),rgba(0,0,0,.5) calc(.5 * var(--rise)),rgba(0,0,0,.9) calc(.8 * var(--rise)),#000 var(--rise));
  -webkit-mask-image:var(--fade);mask-image:var(--fade)}
-#glow .aura{position:absolute;inset:0 0 auto;height:var(--viewH);overflow:hidden;opacity:0;transition:opacity .6s;
- -webkit-mask:var(--rim,linear-gradient(transparent,transparent)) center/100% 100% no-repeat;
- mask:var(--rim,linear-gradient(transparent,transparent)) center/100% 100% no-repeat}
-#glow .aura.lit{opacity:.48}
+#glow .aura{position:absolute;inset:0 0 auto;height:var(--viewH);overflow:hidden;opacity:0;
+ --edge:#000,rgba(0,0,0,.84) 4px,rgba(0,0,0,.45) 10px,rgba(0,0,0,.14) 18px,transparent 34px;
+ --rim:linear-gradient(to bottom,var(--edge)),linear-gradient(to right,var(--edge)),linear-gradient(to left,var(--edge));
+ -webkit-mask-image:var(--rim);mask-image:var(--rim)}
+#glow .aura.lit{opacity:.58}
+#glow .reflection{top:48%;transform:translate(-50%,-50%) scale(calc(var(--sx) * 1.45),calc(var(--sy) * 1.25))}
+#glow .reflection>*{filter:blur(4px) saturate(1.35) contrast(.72) brightness(1.45)}
 #glow .aura:before,#glow .aura:after{content:"";position:absolute;left:50%;top:50%;width:320px;height:320px;transform:translate(-50%,-50%) scale(var(--span))}
 #glow .aura:before{background:conic-gradient(from -32deg at 50% 39%,var(--five),var(--one) 11%,var(--two) 26%,var(--three) 41%,var(--four) 56%,var(--two) 71%,var(--one) 88%,var(--five))}
 #glow .aura:after{background:conic-gradient(from 18deg,transparent,#ffffff22 7%,transparent 15% 60%,#ffffff1a 69%,transparent 79%)}
-#glow .aura canvas{width:100%;height:100%;transform:scale(1.4);filter:blur(42px) saturate(.56) brightness(.94)}
 @media(prefers-reduced-motion:no-preference){
- #glow .aura.lit:before{animation:edgeDrift 13s ease-in-out -3s infinite alternate}
+ #glow .sampled .aura.lit:before{animation:edgeDrift 13s ease-in-out -3s infinite alternate}
  #glow .aura.lit:after{animation:edgeDrift 8s ease-in-out -2s infinite alternate-reverse}
  #glow .aura.lit{animation:edgePulse 5s ease-in-out -1.5s infinite alternate}
+ #glow .turning .aura.lit,#glow .turning .aura.lit:before,#glow .turning .aura.lit:after{animation-play-state:paused}
 }
 @keyframes edgeDrift{
  from{transform:translate(-50%,-50%) scale(var(--span)) rotate(-25deg)}
  to{transform:translate(-50%,-50%) scale(var(--span)) rotate(32deg)}
 }
-@keyframes edgePulse{from{opacity:.42}to{opacity:.52}}
+@keyframes edgePulse{from{opacity:.54}to{opacity:.62}}
 body:has(dialog[open]) #glow .aura.lit{animation:none;opacity:0}
 body:has(dialog[open]) #glow .aura.lit:before,body:has(dialog[open]) #glow .aura.lit:after{animation-play-state:paused}
-@media(prefers-reduced-motion:reduce){nav:after,#glow .aura{transition:none}#glow>div{animation:none}}
+@media(prefers-reduced-motion:reduce){nav:after{transition:none}}
+/* Let the moving poster dissolve into the fixed edge instead of hiding it. */
+main:has(.incoming){
+ --sides:linear-gradient(to right,transparent,transparent 5px,#000 31px,#000 calc(100% - 31px),transparent calc(100% - 5px));
+ -webkit-mask-image:var(--sides);mask-image:var(--sides)}
 .hero img{box-shadow:0 5px 20px #0002}
 body,main{overflow-x:clip}
 .hero{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -88,7 +99,8 @@ body,main{overflow-x:clip}
 .frame{display:block;width:100%;text-align:center;-webkit-tap-highlight-color:transparent}
 .frame img{margin:auto;pointer-events:none}
 .frame span{display:block}
-.incoming{position:absolute;inset:0;pointer-events:none}
+.incoming{position:absolute;left:0;top:50%;translate:0 -50%;pointer-events:none}
+.stage:has(.incoming) img,.stage:has(.incoming) .caption{will-change:transform,opacity}
 .dots button{width:21px;height:26px;background:radial-gradient(circle,#fff4 2.5px,transparent 3px)}
 .dots .active{background:radial-gradient(circle,white 3px,transparent 3.5px)}
 .dots{gap:0}
@@ -227,29 +239,8 @@ function sizeRim(){
  rimSize=w+'x'+h
  root.style.setProperty('--viewH',h+'px')
  root.style.setProperty('--span',Math.hypot(w,h)/310)
- // Distance from the sides and rounded top. A wide, soft shoulder dissolves into
- // the dark background. The same mask holds for the entire poster transition.
- const mask=document.createElement('canvas')
- const scale=Math.min(1.5,1420/Math.max(w,h))
- mask.width=Math.round(w*scale);mask.height=Math.round(h*scale)
- const g=mask.getContext('2d')
- if(!g)return
- const radius=matchMedia('(pointer:coarse)').matches?Math.min(w*.12,h*.065,56):20
- const W=mask.width,H=mask.height,alpha=g.createImageData(W,H)
- const width=Math.min(1.08,Math.max(.86,Math.min(w,h)/390))
- for(let y=0;y<H;y++){
-  const dy=(y+.5)/scale
-  for(let x=0;x<W;x++){
-   const dx=(Math.min(x,W-1-x)+.5)/scale
-   if(dx>58&&dy>58)continue
-   const d=(dx<radius&&dy<radius?radius-Math.hypot(radius-dx,radius-dy):Math.min(dx,dy))/width
-   const distance=Math.max(0,d)
-   const soft=.68*Math.exp(-Math.pow(distance/9.4,1.85))+.32*Math.exp(-Math.pow(distance/20,1.6))
-   alpha.data[4*(y*W+x)+3]=255*soft
-  }
- }
- g.putImageData(alpha,0,0)
- root.style.setProperty('--rim','url('+mask.toDataURL()+')')
+ root.style.setProperty('--sx',w/24)
+ root.style.setProperty('--sy',h/44)
 }
 // Ignore black bars, paper whites and specular highlights. Prefer colour
 // clusters over a global average, so a small red title survives on a grey print.
@@ -286,73 +277,79 @@ function posterTones(pixels){
  })
  return {edge,wash}
 }
-async function colourLayer(layer,poster,cover){
- const active=()=>layer.isConnected&&poster.isConnected&&poster.getAttribute('src')===cover
- if(!poster.complete)await new Promise(resolve=>{
-  poster.addEventListener('load',resolve,{once:true})
-  poster.addEventListener('error',resolve,{once:true})
- })
- if(!active()||!poster.naturalWidth)return
- // WebKit can mark an image complete before its first decoded frame.
- try{await poster.decode()}catch{}
- if(!active()||!poster.naturalWidth)return
- if(!turn)fitGlow()
- const wash=layer.querySelector('.wash'),aura=layer.querySelector('.aura')
- const ctx=wash.getContext('2d')
- if(!ctx)return
- ctx.drawImage(poster,0,0,32,48)
- function apply(sample){
-  const {edge,wash:colours}=posterTones(sample.getImageData(0,0,32,48).data)
-  colours.forEach((colour,i)=>layer.style.setProperty('--'+'abcde'[i],colour))
-  edge.forEach((colour,i)=>aura.style.setProperty('--'+['one','two','three','four','five'][i],colour))
+// Read a tiny sample for local art. For other sources let the browser
+// paint the original image into both colour fields, without a pixel read,
+// a cross-origin request for a palette or a dependency on canvas support.
+function colourLayer(layer,img){
+ const aura=layer.querySelector('.aura')
+ function reflection(){
+  const copy=img.cloneNode(false)
+  copy.className='';copy.alt='';copy.removeAttribute('style')
+  return copy
  }
- try{apply(ctx)}catch(e){
-  if(e.name!=='SecurityError')throw e
-  // Visible remote art can forbid pixel reads. Show its own blurred colours
-  // immediately, even when the anonymous request is slow or disallowed.
-  const soft=document.createElement('canvas')
-  soft.width=4;soft.height=6
-  const paint=soft.getContext('2d')
-  if(paint){paint.drawImage(wash,0,0,4,6);aura.append(soft)}
-  const probe=new Image()
-  probe.crossOrigin='anonymous';probe.referrerPolicy='no-referrer'
-  probe.onload=async()=>{
-   try{await probe.decode()}catch{return}
-   if(!active())return
-   const sample=document.createElement('canvas')
-   sample.width=32;sample.height=48
-   const g=sample.getContext('2d')
-   if(!g)return
-   g.drawImage(probe,0,0,32,48)
-   apply(g)
-   soft.remove()
+ function ready(){
+  if(!img.naturalWidth||img.src.startsWith('data:image/svg'))return
+  const art=byImage.get(img.src)
+  if(art&&(art.width!==img.naturalWidth||art.height!==img.naturalHeight)){
+   noArt(img)
+   return
   }
-  probe.src=poster.src
+  let tones
+  const sample=document.createElement('canvas')
+  if(/^(data:|blob:)/.test(img.src)||new URL(img.src).origin===location.origin){
+   try{
+    sample.width=32;sample.height=48
+    const ctx=sample.getContext('2d')
+    if(ctx){
+     ctx.drawImage(img,0,0,32,48)
+     const pixels=ctx.getImageData(0,0,32,48).data
+     if(pixels.some((v,i)=>i%4===3&&v))tones=posterTones(pixels)
+    }
+   }catch{} // Redirects and browser privacy settings can block readback.
+  }
+  layer.querySelector('.wash').append(tones?sample:reflection())
+  if(tones){
+   tones.wash.forEach((colour,i)=>layer.style.setProperty('--'+'abcde'[i],colour))
+   tones.edge.forEach((colour,i)=>aura.style.setProperty('--'+['one','two','three','four','five'][i],colour))
+   layer.classList.add('sampled')
+  }else{
+   const strip=document.createElement('span')
+   strip.className='reflection'
+   strip.append(reflection())
+   aura.append(strip)
+  }
+  aura.classList.add('lit')
+  if(layer.isConnected)fitGlow()
+  if(layer.isConnected&&!reduced.matches){
+   // A slow poster can arrive after the gesture. Blend its light in place.
+   layer.firstElementChild.animate([{opacity:0},{opacity:1}],{duration:280})
+  }
  }
- aura.classList.add('lit')
+ if(img.complete&&img.naturalWidth)ready()
+ else img.addEventListener('load',ready,{once:true})
 }
-function surround(m,preview=false){
- const root=$('#glow'),layer=document.createElement('div')
- const poster=$(preview?'.incoming img':'#movie img')
- layer.innerHTML='<canvas class="wash" width="32" height="48"></canvas><span class="upper"><i class="aura"></i></span>'
- if(preview){layer.style.animation='none';layer.style.opacity=0}
- root.append(layer)
+function makeLight(m,frame){
+ const layer=document.createElement('div')
+ layer.innerHTML='<span class="field"><span class="wash"></span><span class="upper"><i class="aura"></i></span></span>'
+ if(coverFor(m))colourLayer(layer,frame.firstElementChild)
+ return layer
+}
+function surround(m){
+ $('#glow').replaceChildren(makeLight(m,$('#movie')))
  fitGlow()
- const cover=coverFor(m)
- if(cover&&poster)colourLayer(layer,poster,cover)
- if(preview)return layer
- setTimeout(()=>{while(layer.isConnected&&root.firstChild!==layer)root.firstChild.remove()},600)
 }
 function fitGlow(){
- const root=$('#glow'),poster=$('#movie img'),title=$('#movie h1'),light=$('#glow div:last-child .wash')
- if(!poster||!title||!light)return
+ const root=$('#glow'),stage=$('.stage')
+ if(!stage||!root.firstElementChild)return
  sizeRim()
- const {left,top,width,height}=poster.getBoundingClientRect()
- const cut=Math.max(0,Math.min(root.clientHeight,title.getBoundingClientRect().top-root.getBoundingClientRect().top))
- root.style.setProperty('--cut',cut+'px')
- root.style.setProperty('--rise',Math.min(cut,height*.35+16)+'px')
- Object.assign(light.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'})
- light.style.setProperty('--blur',Math.round(width*.22)+'px')
+ const top=root.getBoundingClientRect().top
+ function fit(layer,frame){
+  const cut=Math.max(0,Math.min(root.clientHeight,frame.querySelector('h1').getBoundingClientRect().top-top))
+  layer.style.setProperty('--cut',cut+'px')
+  layer.style.setProperty('--rise',Math.min(cut,frame.firstElementChild.offsetHeight*.35+16)+'px')
+ }
+ fit(root.firstElementChild,$('#movie'))
+ if(turn)fit(turn.light,turn.next)
 }
 const glowObserver=window.ResizeObserver?new ResizeObserver(fitGlow):null
 window.addEventListener('scroll',fitGlow,{passive:true})
@@ -376,7 +373,7 @@ function wishEntrance(){
 function render(){
  if(mapsReady)SeatMap.reset()
  reveal?.disconnect();glowObserver?.disconnect()
- gesture=null;finish(false)
+ gesture=null;finish(false);clearNearby()
  data=snapshot&&true?JSON.parse(snapshot).items:demo
  data.sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.created-a.created)
  items=data.filter(m=>tab===1?!m.date:m.date)
@@ -400,6 +397,7 @@ function render(){
  $('.stage').append(first)
  dots()
  surround(m)
+ warmNearby()
   glowObserver?.observe($('.stage'))
  }
  document.body.classList.add('live');$('#book')?.remove();fitGlow()
@@ -430,77 +428,118 @@ let gesture=null,turn=null,blockedUntil=0
 function card(m){
  const b=document.createElement('button')
  b.className='frame'
- b.innerHTML=poster(m)+'<h1>'+esc(m.name)+'</h1><span>'+esc(m.en)+'</span><p>⌖　'+esc([m.date.replaceAll('-','.'),m.place||m.city].filter(Boolean).join(' · '))+'</p>'
+ b.innerHTML=poster(m)+'<div class=caption><h1>'+esc(m.name)+'</h1><span>'+esc(m.en)+'</span><p>⌖　'+esc([m.date.replaceAll('-','.'),m.place||m.city].filter(Boolean).join(' · '))+'</p></div>'
  b.onclick=()=>{if(!turn&&performance.now()>blockedUntil)detail(m)}
  return b
 }
 function dots(){
  $('.dots').innerHTML=items.slice(0,7).map((_,i)=>'<button aria-label="翻阅" onclick="slide('+(i-pos%7)+')" class="'+(i===pos%7?'active':'')+'"></button>').join('')
 }
+// Only keep the neighbours of the active card. No persistent cache and no
+// parsing large data URLs, decoding or reading pixels on every pointer move.
+const nearby=new Map()
+let warmFrame=0
+function clearNearby(){
+ cancelAnimationFrame(warmFrame)
+ nearby.clear()
+}
+function prepareCard(index){
+ const m=items[index],frame=card(m)
+ const light=makeLight(m,frame)
+ return {frame,light}
+}
+function warmNearby(){
+ cancelAnimationFrame(warmFrame)
+ const adjacent=new Set(items.length>1?[(pos+1)%items.length,(pos+items.length-1)%items.length]:[])
+ for(const i of nearby.keys())if(!adjacent.has(i))nearby.delete(i)
+ function warm(){
+  if(turn||!$('#movie'))return
+  for(const i of adjacent)if(!nearby.has(i)){
+   const entry=prepareCard(i)
+   nearby.set(i,entry)
+   entry.frame.firstElementChild.decode?.().catch(()=>{})
+   warmFrame=requestAnimationFrame(warm)
+   return
+  }
+ }
+ warmFrame=requestAnimationFrame(warm)
+}
 function prepare(n){
  if(turn?.n===n)return
  if(turn)finish(false)
  const old=$('#movie'),index=(pos+n+items.length)%items.length
- const next=card(items[index])
+ // A failed detached preload missed the page's image error handler.
+ // Retry when this card is first requested, never on pointer moves.
+ const cached=nearby.get(index),img=cached?.frame.firstElementChild
+ const miss=img?.complete&&(!img.naturalWidth||img.src.startsWith('data:image/svg')&&coverFor(items[index]))
+ const {frame:next,light}=!cached||miss?prepareCard(index):cached
+ nearby.delete(index)
  next.classList.add('incoming')
  next.inert=true
  old.after(next)
- const light=surround(items[index],true)
- turn={old,next,index,n,light,progress:0}
+ const back=$('#glow').firstElementChild
+ back.classList.add('turning')
+ light.classList.add('turning')
+ back.after(light)
+ const width=Math.min(innerWidth*.84,425)
+ const parts=[light,old.firstElementChild,next.firstElementChild,old.lastElementChild,next.lastElementChild]
+ turn={old,next,index,n,light,back,parts,width,progress:0}
+ fitGlow()
  paint(0)
 }
+// The same curves drive direct manipulation and the native settling animation.
+// Keep filters, layout reads and image processing out of the drag loop.
+function poses(t,p){
+ const offset=Math.sign(t.n)*t.width
+ const photo=(x,amount)=>({
+  transform:'translate3d('+x+'px,0,0) scale('+(1-.045*amount)+')',
+  opacity:1-amount*amount
+ })
+ const label=amount=>({opacity:Math.max(0,1-amount*2.1)})
+ return [{opacity:p*p*(3-2*p)},photo(-offset*p,p),photo(offset*(1-p),1-p),label(p),label(1-p)]
+}
 function paint(p){
- const {old,next,n,light}=turn
  turn.progress=p
- const sign=Math.sign(n),offset=sign*Math.min(innerWidth*.84,425)
- const alpha=Math.min(1,Math.max(0,p))
- light.style.opacity=alpha
- for(const [el,out] of [[old,true],[next,false]]){
-  const t=out?p:1-p,dir=out?-1:1
-  const img=el.firstElementChild
-  img.style.transform='perspective(950px) translate3d('+dir*offset*t+'px,0,0) rotateY('+dir*sign*6*t+'deg) scale('+(1-.08*t)+')'
-  img.style.opacity=1-Math.pow(Math.max(0,t),2)
-  img.style.filter='brightness('+(1-.26*t)+') blur('+Math.max(0,t*t*2.5)+'px)'
-  for(let i=1;i<=3;i++){
-   const amount=out?1-alpha*2.3:alpha*1.78-.33-i*.15
-   const visibility=Math.min(1,Math.max(0,amount))
-   el.children[i].style.opacity=visibility*visibility*(3-2*visibility)
-   el.children[i].style.transform='translateY('+dir*(1-visibility)*9+'px)'
-  }
- }
+ const styles=poses(turn,p)
+ turn.parts.forEach((node,i)=>Object.assign(node.style,styles[i]))
+}
+function stopMotion(t){
+ for(const animation of t.animations||[])animation.cancel()
+ t.animations=null
 }
 function finish(commit){
  if(!turn)return
- const {old,next,index,light,raf}=turn
- cancelAnimationFrame(raf)
+ const t=turn,{old,next,index,light,back}=t
  turn=null
+ stopMotion(t)
+ const removed=commit?old:next
+ const removedLight=commit?back:light
+ removed.remove();removedLight.remove()
+ light.style.removeProperty('opacity')
+ for(const el of t.parts.slice(1))el.removeAttribute('style')
+ for(const el of [light,back])el.classList.remove('turning')
+ removed.removeAttribute('id')
+ next.inert=false
+ next.classList.remove('incoming')
+ nearby.set(commit?pos:index,{frame:removed,light:removedLight})
  if(commit){
-  old.remove()
   pos=index
   next.id='movie'
-  next.inert=false
-  next.classList.remove('incoming')
-  $('#glow').replaceChildren(light)
-  light.style.opacity=1
   dots()
- }else{next.remove();light.remove()}
- const active=commit?next:old
- for(const el of active.children)el.removeAttribute('style')
+ }
  fitGlow()
+ warmNearby()
 }
 function settle(commit){
  if(!turn)return
- if(reduced.matches){finish(commit);return}
- const from=turn.progress,to=commit?1:0,begin=performance.now()
- const duration=commit?500:340
- function tick(now){
-  const t=Math.min(1,(now-begin)/duration)
-  const ease=1-Math.pow(1-t,3)*Math.cos(t*3.45)
-  paint(from+(to-from)*ease)
-  if(t<1)turn.raf=requestAnimationFrame(tick)
-  else finish(commit)
- }
- turn.raf=requestAnimationFrame(tick)
+ const t=turn,from=t.progress,to=commit?1:0
+ if(reduced.matches||Math.abs(from-to)<.002){finish(commit);return}
+ const timing={duration:140+245*Math.abs(to-from),easing:'cubic-bezier(.2,.74,.3,1)',fill:'both'}
+ const frames=Array.from({length:13},(_,i)=>poses(t,from+(to-from)*i/12))
+ t.animations=t.parts.map((node,i)=>node.animate(frames.map(frame=>frame[i]),timing))
+ t.to=to
+ const lead=t.animations[0]
+ lead.onfinish=()=>{if(turn===t&&t.animations?.[0]===lead)finish(commit)}
 }
 function slide(n){
  if(tab||grid||items.length<2||!n||gesture||turn)return
@@ -508,23 +547,39 @@ function slide(n){
  settle(true)
 }
 main.onpointerdown=e=>{
- if(!e.isPrimary||e.button||turn||items.length<2||!e.target.closest('.hero')||e.target.closest('.dots'))return
- gesture={id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,dx:0}
+ if(!e.isPrimary||e.button||items.length<2||!e.target.closest('.hero')||e.target.closest('.dots'))return
+ if(turn)blockedUntil=performance.now()+350
+ gesture={id:e.pointerId,x:e.clientX,y:e.clientY,time:e.timeStamp,dx:0,base:0}
 }
 main.onpointermove=e=>{
  const g=gesture
  if(!g||g.id!==e.pointerId)return
- const dx=g.x-e.clientX
+ const delta=g.x-e.clientX
  if(!g.drag){
-  if(Math.hypot(dx,g.y-e.clientY)<7)return
-  if(Math.abs(dx)<Math.abs(g.y-e.clientY)){gesture=null;return}
+  if(Math.hypot(delta,g.y-e.clientY)<6)return
+  if(Math.abs(delta)<Math.abs(g.y-e.clientY)){gesture=null;return}
   g.drag=true
   main.setPointerCapture(g.id)
+  // Re-grab a moving poster where it is, even for a quick reverse swipe.
+  if(turn?.animations){
+   const t=turn,f=t.animations[0].effect.getComputedTiming().progress??0
+   const p=t.progress+(t.to-t.progress)*f
+   g.base=Math.sign(t.n)*p*t.width
+   g.returning=t.to===1&&g.base*delta<0
+   stopMotion(t)
+  }
  }
- g.dx=dx
+ g.dx=delta
+ let dx=g.base+delta
+ if(g.returning&&dx*g.base<0)dx=0
+ if(turn&&Math.abs(dx)>turn.width&&Math.sign(dx)===Math.sign(turn.n)&&g.base*delta>0){
+  g.base-=Math.sign(dx)*turn.width
+  dx=g.base+delta
+  finish(true)
+ }
  if(!dx){if(turn)paint(0);return}
  prepare(Math.sign(dx))
- if(!reduced.matches)paint(Math.min(.98,Math.abs(dx)/Math.min(innerWidth*.84,425)))
+ if(!reduced.matches)paint(Math.min(1,Math.abs(dx)/turn.width))
 }
 function release(e){
  const g=gesture
@@ -532,8 +587,10 @@ function release(e){
  gesture=null
  if(!g.drag)return
  blockedUntil=performance.now()+320
+ if(!turn)return
  const distance=Math.abs(g.dx)
- settle(e.type==='pointerup'&&(distance>Math.min(innerWidth*.25,115)||(distance>32&&distance/(e.timeStamp-g.time)>.5)))
+ const decisive=distance>Math.min(innerWidth*.25,115)||(distance>32&&distance/Math.max(1,e.timeStamp-g.time)>.5)
+ settle(e.type==='pointerup'&&(decisive?g.dx*turn.n>0:turn.progress>.5))
 }
 main.onpointerup=main.onpointercancel=release
 main.onlostpointercapture=e=>{if(e.target===main)release(e)}
