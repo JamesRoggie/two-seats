@@ -4,7 +4,14 @@
 <style>
 *{box-sizing:border-box}body{margin:auto;background:#050506;color:#fafafa;font:15px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;max-width:560px;color-scheme:dark}button,input,textarea,select{font:inherit;color:inherit}button{border:0;background:none;padding:0;cursor:pointer}header,nav,.line{display:flex;align-items:center;gap:18px}header{padding:max(18px,env(safe-area-inset-top)) 6% 12px;height:calc(80px + env(safe-area-inset-top))}header b{font-size:22px;margin-right:auto;letter-spacing:1px}header small{display:block;font-size:10px;letter-spacing:1.45px}header button{font-size:24px}#add{border:1px solid;border-radius:50%;width:29px;height:29px;line-height:24px;font-weight:200}
 nav{position:fixed;bottom:0;width:min(100%,560px);padding:12px 9% max(24px,env(safe-area-inset-bottom));justify-content:space-between;background:linear-gradient(transparent,#050506 20%);padding-inline:min(9vw,50px);z-index:3}nav:before{content:'';position:absolute;top:12px;width:82%;height:1px;background:#555}nav button{position:relative;color:#aaa;font-size:16px;letter-spacing:2px;padding:13px 4px}nav .on{color:white;font-weight:600}
-main{padding:0 5% 115px}.hero{text-align:center;touch-action:pan-y;height:calc(100dvh - 180px - env(safe-area-inset-top));min-height:390px;display:flex;flex-direction:column;align-items:center;justify-content:center}.hero img{width:min(72vw,340px,calc((100dvh - 350px - env(safe-area-inset-top)) * .66));min-width:150px;box-shadow:0 16px 40px #0005}.hero h1{font-size:26px;margin:14px 0 3px}.hero p{margin:16px 0;font-size:13px}.dots{display:flex;gap:9px}.dots button{width:6px;height:6px;border-radius:100%;background:#fff4}.dots .active{background:white}
+main{padding:0 5% 115px}.hero{
+ --available:max(390px,calc(100dvh - 180px - env(safe-area-inset-top)));
+ --caption-h:148px;--art-room:calc(var(--available) - var(--caption-h) - 26px);
+ --poster-w:max(150px,min(70vw,344px,calc(var(--art-room) / 1.5)));
+ --poster-h:calc(var(--poster-w) * 1.5);
+ text-align:center;touch-action:pan-y;height:var(--available);display:flex;flex-direction:column;align-items:center}
+.hero img{width:var(--poster-w);height:var(--poster-h)}
+.hero h1{font-size:26px;margin:14px 0 3px}.hero p{margin:16px 0;font-size:13px}.dots{display:flex;gap:9px}.dots button{width:6px;height:6px;border-radius:100%;background:#fff4}.dots .active{background:white}
 img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;background:#181818}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:19px 8px;margin-top:10px}.grid button{min-width:0}.grid b,.grid small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:5px;font-size:13px}.grid small{font-size:10px;color:#bbb}.line>*{flex:1}.stats{text-align:center;margin:20px 0}.stats b{display:block;font-size:26px}small{color:#bbb}header small{color:white}
 dialog{background:#101013;border:0;width:min(100%,540px);margin:auto auto 0;padding:20px 22px 44px;border-radius:20px 20px 0 0;max-height:92dvh}dialog::backdrop{background:#0009}#close{float:right;font-size:24px}h2{margin:0 0 18px}input,textarea,select,.btn{width:100%;padding:12px;background:#222226;border:0;border-radius:8px;margin:6px 0 14px;font-size:16px}.primary{background:white;color:#111}.row{border-bottom:1px solid #ffffff25;padding:14px 0;text-align:left;width:100%}.row span{float:right;color:#aaa}.photo{aspect-ratio:auto;margin:10px 0}p{line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}.map{position:relative;overflow:hidden;height:38dvh;background:#10151d;margin:0 -5.5%}.map img{position:absolute;width:256px;height:256px}.pin{position:absolute;color:#ffe2a9;text-shadow:0 0 9px orange,0 1px 3px black;background:#0007;padding:4px;border-radius:6px}.map a{position:absolute;bottom:0;right:0;color:white;font-size:10px;background:#111}label{display:block;color:#ccc}#notice{text-align:center;font-size:12px;color:#bbb}
 nav,#mode{visibility:hidden}.live nav,.live #mode{visibility:visible}.grid>*{min-width:0}#tools{font-size:12px;color:#bbb;text-align:center;margin:22px auto}#tools button{padding:12px} .hero img{max-width:100%}#book{position:relative}body:not(.live)>header,body:not(.live)>nav,body:not(.live)>main,.live #book{display:none}
@@ -30,7 +37,7 @@ radial-gradient(ellipse 59% 33% at 22% 56%,var(--c),transparent 100%),
 radial-gradient(ellipse 63% 34% at 80% 55%,var(--d),transparent 100%),
 radial-gradient(ellipse 56% 26% at 50% 68%,var(--e),transparent 100%),#050509;
 }
-#book .large,.hero img{width:min(70vw,344px,calc((100dvh - 302px)*.66));box-shadow:0 8px 30px #0004}
+#book .large{width:min(70vw,344px,calc((100dvh - 302px)*.66));box-shadow:0 8px 30px #0004}
 #book aside article{padding-bottom:12px}
 #book h2,.hero h1{font-size:25px;letter-spacing:.02em;font-weight:600;margin:16px 0 4px}
 #book article>div>span{color:#d1ced6}
@@ -68,7 +75,7 @@ nav button:first-child{grid-column:2}
  --edge:#000,rgba(0,0,0,.84) 4px,rgba(0,0,0,.45) 10px,rgba(0,0,0,.14) 18px,transparent 34px;
  --rim:linear-gradient(to bottom,var(--edge)),linear-gradient(to right,var(--edge)),linear-gradient(to left,var(--edge));
  -webkit-mask-image:var(--rim);mask-image:var(--rim)}
-#glow .aura.lit{opacity:.58}
+#glow .aura.lit{opacity:.36}
 #glow .reflection{top:48%;transform:translate(-50%,-50%) scale(calc(var(--sx) * 1.45),calc(var(--sy) * 1.25))}
 #glow .reflection>*{filter:blur(4px) saturate(1.35) contrast(.72) brightness(1.45)}
 #glow .aura:before,#glow .aura:after{content:"";position:absolute;left:50%;top:50%;width:320px;height:320px;transform:translate(-50%,-50%) scale(var(--span))}
@@ -84,7 +91,7 @@ nav button:first-child{grid-column:2}
  from{transform:translate(-50%,-50%) scale(var(--span)) rotate(-25deg)}
  to{transform:translate(-50%,-50%) scale(var(--span)) rotate(32deg)}
 }
-@keyframes edgePulse{from{opacity:.54}to{opacity:.62}}
+@keyframes edgePulse{from{opacity:.33}to{opacity:.39}}
 body:has(dialog[open]) #glow .aura.lit{animation:none;opacity:0}
 body:has(dialog[open]) #glow .aura.lit:before,body:has(dialog[open]) #glow .aura.lit:after{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){nav:after{transition:none}}
@@ -95,12 +102,20 @@ main:has(.incoming){
 .hero img{box-shadow:0 5px 20px #0002}
 body,main{overflow-x:clip}
 .hero{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.stage{position:relative;width:100%}
+/* Both cards occupy the same grid cell before, during and after the swipe.
+   Reserve room for captions, independent of line wrapping and image load. */
+.stage{display:grid;grid-template-columns:100%;align-items:start;flex:none;width:100%;
+ margin-top:max(0px,calc((var(--art-room) - var(--poster-h)) * .65))}
+.stage .frame{grid-area:1/1;min-width:0}
+.frame .caption{min-height:var(--caption-h);display:flow-root;overflow-wrap:anywhere}
+.frame h1{line-height:1.24}
+.frame .caption span{line-height:1.3}
+.frame .caption p{margin-bottom:8px}
 .frame{display:block;width:100%;text-align:center;-webkit-tap-highlight-color:transparent}
-.frame img{margin:auto;pointer-events:none}
+.frame img{margin:auto;pointer-events:none;transform:translate3d(0,0,0)}
 .frame span{display:block}
-.incoming{position:absolute;left:0;top:50%;translate:0 -50%;pointer-events:none}
-.stage:has(.incoming) img,.stage:has(.incoming) .caption{will-change:transform,opacity}
+.incoming{pointer-events:none}
+.stage:has(.incoming) .caption{will-change:opacity}
 .dots button{width:21px;height:26px;background:radial-gradient(circle,#fff4 2.5px,transparent 3px)}
 .dots .active{background:radial-gradient(circle,white 3px,transparent 3.5px)}
 .dots{gap:0}
@@ -119,7 +134,6 @@ body,main{overflow-x:clip}
 #album{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:12px 0}
 #album img{aspect-ratio:1}
 #album:empty{display:none}
-#emptyPhoto{display:block;padding:24px 0;border:1px dashed #ffffff30;width:100%;margin:12px 0;color:#bbb}
 #zoom{margin:auto;padding:16px;background:#09090b;border-radius:10px}
 #zoom img{aspect-ratio:auto;max-height:70dvh;object-fit:contain}
 #zoom button{padding:14px}#remove{color:#ffaca8}
@@ -127,10 +141,9 @@ body,main{overflow-x:clip}
 #filmTop img{width:30%;object-fit:contain}
 #filmTop h2{margin-bottom:6px;overflow-wrap:anywhere}
 #filmTop small{display:block;line-height:1.6}
-#filmTop a,#filmTop button{display:inline-block;font-size:14px;color:#eee;text-decoration:none;padding:12px 12px 6px 0}
-#filmTop button{font-size:13px;color:#c4c4cb}
+#filmTop button{display:inline-block;padding:12px 12px 6px 0;font-size:13px;color:#c4c4cb}
 #filmTop input[hidden]{display:none}
-#links{margin-top:4px}
+
 .result,.chosen{display:flex;gap:16px;align-items:center}
 .row.result{padding:17px 0;border-color:#ffffff16}
 .result:after{content:'';flex:none;width:7px;height:7px;margin:0 5px 0 auto;border-top:1.5px solid #88888e;border-right:1.5px solid #88888e;transform:rotate(45deg)}
@@ -151,17 +164,14 @@ body,main{overflow-x:clip}
 #other{display:flex;flex-wrap:wrap;align-items:center;gap:22px;font-size:13px;color:#b7b7bf}
 #other button,#other a{color:inherit;text-decoration:none;padding:15px 0}
 #manual{background:#ffffff09;border:1px solid #ffffff12;color:#d1d1d6;font-size:14px}
-.chosen a,.artCredit a{color:#eee;text-decoration:none}
-.artCredit{font-size:12px;color:#aaa;line-height:1.7}
+.chosen a{color:#eee;text-decoration:none}
 .artNote{font-size:12px}
 .chosen:has(#catalogCover) img{width:31%;object-fit:contain;aspect-ratio:auto}
 #catalogCover{border:1px solid #ffffff24;border-radius:9px;margin:9px 0 0;padding:9px 12px;font-size:13px;color:#fff}
 #catalogCover:disabled{opacity:.6}
 #catalogCover[aria-pressed=true]{background:#eee;color:#111}
-#filmTop .artCredit a{font-size:12px;margin:0;padding:6px 0}
 #useStudio{color:#f2d5a8!important}
 .studioArt{object-fit:contain;background:transparent}
-.hero img.studioArt{aspect-ratio:auto;max-height:calc(100dvh - 320px)}
 #resultTitle{display:flex;align-items:center;gap:14px;margin:17px 0 16px;font-size:14px;font-weight:500;letter-spacing:.035em;color:#e2e2e6}
 #resultTitle:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#ffffff2b,#ffffff0c)}
 #hint:empty{display:none}
@@ -492,7 +502,7 @@ function prepare(n){
 function poses(t,p){
  const offset=Math.sign(t.n)*t.width
  const photo=(x,amount)=>({
-  transform:'translate3d('+x+'px,0,0) scale('+(1-.045*amount)+')',
+  transform:'translate3d('+x+'px,0,0)',
   opacity:1-amount*amount
  })
  const label=amount=>({opacity:Math.max(0,1-amount*2.1)})
@@ -595,19 +605,11 @@ function release(e){
 main.onpointerup=main.onpointercancel=release
 main.onlostpointercapture=e=>{if(e.target===main)release(e)}
 document.onkeydown=e=>{if(!d.open&&['ArrowLeft','ArrowRight'].includes(e.key))slide(e.key==='ArrowLeft'?-1:1)}
-function filmLinks(m){
- const a=edition(m)
- const note=a&&a.url===coverFor(m)?'<div class="artCredit">'+credit(a)+'</div>':selectedLabel(m)?'<div class="artCredit">自选 · '+selectedLabel(m)+'封面</div>' :''
- if(m.catalogKey||a||m.douban)return '<div id=links>'+sourceLink(m)+note+'</div>'
-
- const id=m.douban||['1889243','25934014','35575567','11525673','6722879','1292064'][films.findIndex(f=>f.name===m.name&&f.en===m.en)]
- return '<div id=links><a target="_blank" rel="noopener noreferrer" href="'+esc(/^\d+$/.test(id)?subject(id):searchDB(m.name||m.en))+'">豆瓣 ↗</a></div>'
-}
 function detail(m){
  const info=[m.en,m.year,m.minutes?m.minutes+' 分钟':''].filter(Boolean).join(' · ')
  const visit=[m.date,m.time,m.city,m.place].filter(Boolean).join(' · ')
  const controls=can?'<input hidden type=file id=newCover accept="image/*"><button id=swap>更换海报</button>'+(m.originalPoster?'<button id=restore>恢复原图</button>':''):''
- show('<div id=filmTop>'+poster(m)+'<div><h2>'+esc(m.name)+'</h2><small>'+esc(info)+'</small>'+filmLinks(m)+controls+'</div></div>'+(visit&&m.date?'<h3>观影记录</h3><p id=visitText>'+esc(visit)+'</p>'+(mapsReady&&(m.place||m.coords)?'<button id=showPlace>查看足迹　›</button>':''):'')+(m.note?'<p>'+esc(m.note)+'</p>':'')+'<div id=memories></div>'+(!m.id?'<p>示例电影</p>':'')+(can?'<button class="btn primary" id=again>'+(m.date?'再看一次':'标记为看过')+'</button><button class=btn id=edit>'+(m.id?'编辑记录':'添加到我的收藏')+'</button>'+(m.id?'<button class=btn id=del>删除记录</button>':''):''))
+ show('<div id=filmTop>'+poster(m)+'<div><h2>'+esc(m.name)+'</h2><small>'+esc(info)+'</small>'+controls+'</div></div>'+(visit&&m.date?'<h3>观影记录</h3><p id=visitText>'+esc(visit)+'</p>'+(mapsReady&&(m.place||m.coords)?'<button id=showPlace>查看足迹　›</button>':''):'')+(m.note?'<p>'+esc(m.note)+'</p>':'')+'<div id=memories></div>'+(!m.id?'<p>示例电影</p>':'')+(can?(m.date?'':'<button class="btn primary" id=again>标记为看过</button>')+'<button class=btn id=edit>'+(m.id?'编辑记录':'添加到我的收藏')+'</button>'+(m.id?'<button class=btn id=del>删除记录</button>':''):''))
  if($('#showPlace'))$('#showPlace').onclick=()=>SeatMap.open(m.id)
  memories(m)
  if(can){
@@ -658,23 +660,16 @@ function detail(m){
   }
   if($('#restore'))$('#restore').onclick=()=>change(m.originalPoster,true)
  }
- if(can){$('#edit').onclick=()=>edit(m);$('#again').onclick=()=>edit(m.date?{...m,id:null,photos:[],note:'',date:'',time:''}:m,true);if(m.id)$('#del').onclick=()=>{if(confirm('删除这次记录？'))save(m,true).catch(e=>alert(e.message))}}
+ if(can){$('#edit').onclick=()=>edit(m);if(!m.date)$('#again').onclick=()=>edit(m,true);if(m.id)$('#del').onclick=()=>{if(confirm('删除这次记录？'))save(m,true).catch(e=>alert(e.message))}}
 }
 
 function memories(m){
  const box=$('#memories')
  const photos=m.photos||[]
- box.innerHTML='<div class=heading><h3>相关回忆</h3><button id=pick>＋ 添加照片</button></div><input hidden id=choose type=file accept="image/*" multiple><div id=album></div><small>'+(isCopy?'只读网页副本':vault?'照片将随双人片单同步，请保留原图。':'照片保存在此浏览器，请保留原图。')+'</small>'
+ box.innerHTML='<div class=heading><h3>相关回忆</h3><button id=pick>＋ 添加照片</button></div><input hidden id=choose type=file accept="image/*" multiple><div id=album></div>'+(isCopy?'<small>只读网页副本</small>':'')
  const input=$('#choose'),pick=$('#pick'),album=$('#album')
  if(isCopy)pick.hidden=true
  pick.onclick=()=>input.click()
- if(!photos.length&&!isCopy){
-  const empty=document.createElement('button')
-  empty.id='emptyPhoto'
-  empty.textContent='放入电影票根或当天的照片'
-  empty.onclick=pick.onclick
-  album.before(empty)
- }
  async function commit(list){
   const next=records.map(row=>row.id===m.id?{...row,photos:list}:row)
   try{await persist(next)}
@@ -1740,7 +1735,7 @@ $('#add').onclick=()=>{
 }
 function noArt(img){
  if(img.onUnavailable){img.onUnavailable();return}
- const msg=img.closest('.result,.chosen,#filmTop')?.querySelector('.artNote,.artCredit')
+ const msg=img.closest('.result,.chosen')?.querySelector('.artNote')
  if(msg)msg.textContent='原图暂时无法载入，可稍后重试或自选'
  img.removeAttribute('class')
  img.src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 150"><rect width="100" height="150" fill="#202027"/><text x="50" y="78" text-anchor="middle" font-size="11" fill="#aaa">暂未载入</text></svg>')
