@@ -23,6 +23,17 @@ def check(browser):
     page.route(SITE + '**', serve)
     page.goto(SITE)
     page.tap('#add')
+    assert page.get_attribute('#search input','placeholder') is None
+    assert page.inner_text('#resultTitle') == '搜索海报结果'
+    assert not page.locator('.impTabs,#impScope,#general,#impFilters').count()
+    assert not page.inner_text('#hint') and page.is_visible('#manual')
+    page.tap('#search button')
+    assert not page.inner_text('#hint')
+    page.fill('#search input', '手动添加影片')
+    page.tap('#manual')
+    assert page.input_value('#record [name=name]') == '手动添加影片'
+    page.tap('#close')
+    page.tap('#add')
     page.fill('#search input', '爱乐之城')
     page.tap('#search button')
     page.wait_for_function("document.querySelector('.result img')?.naturalWidth===2025")
@@ -78,10 +89,15 @@ def check(browser):
     page.wait_for_function("document.querySelector('#hint').textContent.includes('补搜暂不可用')")
     assert page.locator('.result').first.inner_text().startswith('沙丘')
     page.fill('#search input','')
-    page.tap('#impScope')
-    page.wait_for_selector('.result')
-    page.select_option('#impFilters select:first-child','festival')
-    page.wait_for_function("document.querySelector('.result')?.innerText.includes('电影节')")
+    assert not page.inner_text('#hint') and not page.locator('.result').count()
+    # The single search still covers the international and festival archives.
+    festival = page.evaluate("dbList.list.find(e=>e.imp?.sets[0].type==='festival' && e.m.name.length>10).m.name")
+    page.fill('#search input',festival)
+    page.tap('#search button')
+    page.wait_for_function("document.querySelector('#results').innerText.includes('电影节')")
+    page.fill('#search input','star')
+    page.tap('#search button')
+    page.wait_for_selector('#nextPage')
     page.tap('#nextPage')
     assert page.locator('.result').count()>18
     page.fill('#search input','https://www.impawards.com/2016/la_la_land_ver3.html')
