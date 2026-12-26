@@ -113,7 +113,7 @@ const SeatMap=(()=>{
   toastTimer=setTimeout(()=>button.remove(),4400)
  }
  function options(){
-  show('<h2>足迹</h2><p class="mapInfo">每颗光点代表一场电影。轻点光点回看那天的电影，双指可以缩放地图。</p><div id="tools"><button class="row" id="pair" onclick="pair()">'+esc(notice||(vault?'双人同步 · 检查中':'双人同步 · 点击连接'))+'</button><button class="row" onclick="backup()">保存网页副本</button>'+(records.some(v=>v.id.startsWith('demo'))?'<button class="row" onclick="clean();d.close()">清除示例</button>':'')+'</div>')
+  show('<h2>足迹</h2><p class="mapInfo">每颗光点代表一场电影。轻点光点回看那天的电影，双指可以缩放地图。</p><div id="tools"><button class="row" id="pair" onclick="pair()">'+esc(notice||(vault?'双人同步 · 检查中':'双人同步 · 点击连接'))+'</button>'+dataControls()+(records.some(v=>v.id.startsWith('demo'))?'<button class="row" onclick="clean();d.close()">清除示例</button>':'')+'</div>')
  }
  function credits(){
   show('<h2>地图来源</h2><p class="mapInfo">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · OpenFreeMap · OpenMapTiles<br>影院信息参考猫眼及 OpenStreetMap，门店可能更名或迁址。</p><a class="mapLink" href="footprints/credits.html?v=6" target="_blank" rel="noreferrer">查看来源与许可 ↗</a>')
@@ -138,7 +138,7 @@ const SeatMap=(()=>{
   show('<h2>'+(g.at?'校准影院位置':'补标位置')+'</h2><form id="positionOnly"><p class="mapInfo">'+esc(m.place||g.name)+' · '+g.visits.length+' 场</p>'+fields(false)+'<button class="btn primary" id="applyPlace">确认位置</button></form>')
   const form=$('#positionOnly')
   const input=editor(form,m,g.at||g.near&&g.code?g:null,false)
-  form.onsubmit=e=>{
+  form.onsubmit=async e=>{
    e.preventDefault()
    const picked=input.read()
    if(!picked)return
@@ -149,7 +149,7 @@ const SeatMap=(()=>{
    const next=records.map(v=>groupIds.has(v.id)?{...v,...change,place:same&&v.place?v.place:change.place}:v)
    try{
     const rows=patch(next,picked)
-    persist(rows);records=rows
+    await persist(rows)
    }catch(err){alert('位置未保存，原记录已保留。'+err.message);return}
    d.close();focusId=m.id;snapshot='';sync()
   }
