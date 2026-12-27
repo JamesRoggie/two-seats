@@ -3,7 +3,7 @@
 const VenuePicker=(()=>{
  function fields(optional=false){
   return `
-   <label for="name" id="nameLabel">${optional?'影院或其他场所':'影院'}</label>
+   <label for="name" id="nameLabel">${optional?'观影地址':'影院'}</label>
    <div id="nameRow">
     <input ${optional?'':'required'} id="name" name="place"  maxlength="100" placeholder="输入影院名、商场或附近地标" autocomplete="off" enterkeyhint="search" aria-controls="matches">
     <button type="button" id="clearSite" hidden aria-label="清空影院">×</button>
@@ -19,14 +19,14 @@ const VenuePicker=(()=>{
    <p id="pinStatus" role="status" hidden></p>
    <div id="manualActions" hidden>
     <button type="button" id="manual">地图选点</button>
-    <button type="button" id="paste">输入坐标</button>
-    <a id="checkMap" target="_blank" rel="noreferrer noopener">高德核对 ↗</a>
+    ${optional?'':`<button type="button" id="paste">输入坐标</button>
+    <a id="checkMap" target="_blank" rel="noreferrer noopener">高德核对 ↗</a>`}
    </div>
-   <div id="pasteBox" hidden>
+   ${optional?'':`<div id="pasteBox" hidden>
     <label>坐标来源<select id="coordType"><option value="gcj">高德 / 腾讯</option><option value="baidu">百度地图</option><option value="gps">GPS / OpenStreetMap</option></select></label>
     <label>经纬度或含坐标的地图标记链接<input id="coord" placeholder="如 113.326866, 23.131580" autocomplete="off"></label>
     <button class="block" type="button" id="applyCoords">在地图上核对</button>
-   </div>
+   </div>`}
    ${optional?'<label class="skipMap" hidden><input type="checkbox" id="skipMap">只记录名称，暂不标记位置</label>':''}`
  }
  function mount(entry,sheet,html,lookup,initial){
@@ -34,6 +34,7 @@ const VenuePicker=(()=>{
  let picker
  const town=$('#town'),name=$('#name'),hint=$('#placeHint'),matches=$('#matches'),card=$('#placeCard')
  const frame=$('#pickFrame'),status=$('#pinStatus'),manual=$('#manual'),actions=$('#manualActions')
+ const pasteBox=$('#pasteBox'),checkMap=$('#checkMap'),coord=$('#coord')
  const townKey=()=>Finder.cityKey(town.value)
  let options=[],rows=[],point=null,pin=null,version=0,ready=false,missing=false,positionVersion=0
  let disposed=false
@@ -43,9 +44,12 @@ const VenuePicker=(()=>{
   positionVersion++
   point=null;pin=null
   picker?.remove();picker=null
-  frame.hidden=card.hidden=status.hidden=$('#pasteBox').hidden=true
-  $('#coord').value=''
-  $('#coord').setCustomValidity('')
+  frame.hidden=card.hidden=status.hidden=true
+  if(pasteBox){
+   pasteBox.hidden=true
+   coord.value=''
+   coord.setCustomValidity('')
+  }
   status.textContent=''
   manual.hidden=false
   name.setCustomValidity('')
@@ -54,7 +58,7 @@ const VenuePicker=(()=>{
   $('#clearSite').hidden=!name.value
   actions.hidden=!name.value.trim()||!townKey()
   if(skip)skip.parentElement.hidden=!name.value.trim()
-  $('#checkMap').href='https://uri.amap.com/search?keyword='+encodeURIComponent(point?.name||name.value.trim())+'&city='+encodeURIComponent(townKey())+'&src=two-seats&callnative=1'
+  if(checkMap)checkMap.href='https://uri.amap.com/search?keyword='+encodeURIComponent(point?.name||name.value.trim())+'&city='+encodeURIComponent(townKey())+'&src=two-seats&callnative=1'
  }
  function note(text){
   status.hidden=false
@@ -158,7 +162,7 @@ const VenuePicker=(()=>{
    return
   }
   hint.textContent=!ready?'正在加载影院…':!value?(rows.length?'去过的影院':'输入影院名称或商场名。'):
-   rows.length?'请按地址选择门店。':missing?'影院目录暂时不可用，请手动选点。':'没有匹配的门店，可换个关键词或在地图上选点。'
+   rows.length?'请按地址选择门店。':missing?'影院目录暂时不可用，请手动选点。':entry.id==='record'?'':'没有匹配的门店，可换个关键词或在地图上选点。'
   for(const v of rows.slice(0,40)){
    const row=document.createElement('button')
    row.type='button'
@@ -184,7 +188,7 @@ const VenuePicker=(()=>{
   try{data=await lookup(c)}catch{data=options;if(id===version)missing=true}
   if(!active()||version!==id)return
   options=data;ready=true
-  if(!point&&!picker&&!skip?.checked&&$('#pasteBox').hidden)render()
+  if(!point&&!picker&&!skip?.checked&&(!pasteBox||pasteBox.hidden))render()
  }
  town.oninput=()=>{town.setCustomValidity('');load()}
  name.oninput=query
@@ -197,24 +201,25 @@ const VenuePicker=(()=>{
  }
  $('#clearSite').onclick=()=>{name.value='';query();name.focus()}
  manual.onclick=()=>{name.blur();locate()}
- $('#paste').onclick=()=>{
-  $('#pasteBox').hidden=!$('#pasteBox').hidden
-  $('#coord').setCustomValidity('')
-  if(!$('#pasteBox').hidden){$('#coord').focus();$('#pasteBox').scrollIntoView({block:'center'})}
- }
- $('#coord').oninput=()=>$('#coord').setCustomValidity('')
- $('#applyCoords').onclick=()=>{
-  const input=$('#coord')
-  const pair=Finder.getCoordinates(input.value,$('#coordType').value)
-  if(!pair){
-   input.setCustomValidity('无法识别坐标。请粘贴经纬度数字，每组至少 4 位小数，中间加逗号。地图短链接不含坐标。')
-   input.reportValidity();return
+ if(pasteBox){
+  $('#paste').onclick=()=>{
+   pasteBox.hidden=!pasteBox.hidden
+   coord.setCustomValidity('')
+   if(!pasteBox.hidden){coord.focus();pasteBox.scrollIntoView({block:'center'})}
   }
-  input.blur()
-  $('#pasteBox').hidden=true
-  displayMap(pair,16,true)
-  setPin(pair,'已按输入坐标定位，请核对地图。')
-  frame.scrollIntoView({block:'center'})
+  coord.oninput=()=>coord.setCustomValidity('')
+  $('#applyCoords').onclick=()=>{
+   const pair=Finder.getCoordinates(coord.value,$('#coordType').value)
+   if(!pair){
+    coord.setCustomValidity('无法识别坐标。请粘贴经纬度数字，每组至少 4 位小数，中间加逗号。地图短链接不含坐标。')
+    coord.reportValidity();return
+   }
+   coord.blur()
+   pasteBox.hidden=true
+   displayMap(pair,16,true)
+   setPin(pair,'已按输入坐标定位，请核对地图。')
+   frame.scrollIntoView({block:'center'})
+  }
  }
  function read(allowEmpty=false){
   const c=townKey(),label=name.value.trim()
