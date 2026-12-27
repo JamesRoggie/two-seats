@@ -142,8 +142,9 @@ body,main{overflow-x:clip}
 .frame .caption span{line-height:1.3}
 .frame .caption p{margin-bottom:8px}
 .showing{padding-inline:max(0px,calc(32px - 5vw));text-wrap:balance;overflow-wrap:anywhere}
-.showing time{display:inline-flex;align-items:center;gap:.45em;white-space:nowrap}
-.showing svg{width:1em;height:1em;flex:none}
+/* Keep the date on the venue's text baseline. Center only the pin on the digits. */
+.showing time{white-space:nowrap}
+.showing svg{width:1em;height:1em;margin-inline-end:.45em;vertical-align:-.14em;vertical-align:calc(.5cap - .5em)}
 .frame{display:block;appearance:none;-webkit-appearance:none;width:100%;text-align:center;-webkit-tap-highlight-color:transparent}
 .frame img{margin:0 auto;pointer-events:none;transform:translate3d(0,0,0);will-change:transform,opacity}
 .frame span{display:block}
