@@ -37,3 +37,74 @@ body:has(dialog[open]){overflow:hidden}
  .withMap nav{padding-bottom:max(5px,env(safe-area-inset-bottom))}
  .withMap nav button{padding-bottom:8px}
 }
+
+/* Footprints only. The two rings frame lifetime totals, not progress bars. */
+.withMap main{
+ --rim:6%;
+ --orbit:min(35vw,17.2dvh,156px);
+ --gutter:clamp(14px,3.1dvh,32px);
+ background:radial-gradient(ellipse 85% 25% at 50% 25%,#0c121c,transparent);
+ padding-bottom:var(--gutter)}
+.withMap #stats{
+ flex:none;position:relative;isolation:isolate;place-items:center;
+ margin:clamp(6px,1.6dvh,18px) var(--rim) var(--gutter)}
+.withMap #stats:before{
+ content:"";position:absolute;z-index:-1;inset:0 -4%;
+ background:radial-gradient(circle,#acd3ff35 .7px,transparent .95px) 50% 50%/15px 15px;
+ -webkit-mask-image:radial-gradient(ellipse 68% 61%,#000,transparent);
+ mask-image:radial-gradient(ellipse 68% 61%,#000,transparent)}
+.withMap #stats div{
+ --light:162,206,255;--angle:325deg;
+ width:var(--orbit);aspect-ratio:1;display:flex;flex-direction:column;justify-content:center;align-items:center;
+ border-radius:50%;isolation:isolate;
+ background:radial-gradient(circle at 50% 45%,#07090df7 36%,rgba(var(--light),.085) 70%,transparent 71%);
+ box-shadow:0 0 31px rgba(var(--light),.06),inset 0 0 0 1px rgba(var(--light),.13)}
+.withMap #stats div+div{--light:255,209,154;--angle:35deg}
+.withMap #stats div:before{
+ content:"";position:absolute;inset:0;border:0;border-radius:50%;z-index:-1;
+ --track:radial-gradient(closest-side,transparent calc(100% - 1.5px),#000 calc(100% - 1px),#000 calc(100% - .5px),transparent 100%);
+ background:conic-gradient(from var(--angle),rgba(var(--light),.96),rgba(var(--light),.2) 62deg,transparent 112deg,
+  rgba(var(--light),.25) 175deg,transparent 236deg,rgba(var(--light),.18) 290deg,rgba(var(--light),.96));
+ -webkit-mask-image:var(--track);mask-image:var(--track)}
+.withMap #stats div:after{
+ content:"";position:absolute;top:50%;left:50%;width:4px;height:4px;border-radius:50%;
+ background:white;box-shadow:0 0 3px 1px rgb(var(--light)),0 0 12px 3px rgba(var(--light),.75),0 0 25px 6px rgba(var(--light),.32);
+ transform:translate(-50%,-50%) rotate(var(--angle)) translateY(calc(.7px - var(--orbit) / 2))}
+.withMap #stats b{
+ position:static;font-weight:450;font-size:clamp(20px,calc(var(--orbit) * .248),39px);line-height:1.12;
+ font-variant-numeric:tabular-nums;letter-spacing:-.035em;text-shadow:0 0 20px rgba(var(--light),.2)}
+.withMap #stats b:before{
+ content:"";position:absolute;inset:5px;border-radius:50%;pointer-events:none;
+ --ticks:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 2.4px));
+ -webkit-mask-image:var(--ticks);mask-image:var(--ticks);
+ background:repeating-conic-gradient(rgba(var(--light),.36) 0 .9deg,transparent .9deg 5deg)}
+.withMap #stats small{
+ color:#b3bac5;font-size:clamp(11px,2.9vw,13px);letter-spacing:.09em;margin-top:6px}
+.withMap .mapFrame{
+ margin:0 var(--rim);flex:1 1 auto;min-height:0;overflow:hidden;border-radius:22px;
+ background:#10151c;box-shadow:0 0 38px #4163940c}
+.withMap .shade{
+ border-radius:inherit;
+ background:radial-gradient(ellipse 80% 70%,transparent 42%,#02050a80),
+  linear-gradient(180deg,#05080e55,transparent 24%,transparent 81%,#05080e66);
+ box-shadow:inset 0 0 0 1px #93b5d733,inset 0 0 24px #01060c45}
+.withMap .mapFrame .zoom{top:13px;right:13px;background:#0a111dee;border-color:#9cbad035;color:#edf5ff}
+.withMap .credits{top:13px;left:5px;opacity:1;color:#c5d3e1}
+.withMap #map .beacon svg{filter:drop-shadow(0 0 4px #ffa949cf)}
+.withMap .shade:before,.withMap .shade:after{
+ content:"";position:absolute;top:50%;width:6px;height:1px;background:#d9edff85;box-shadow:0 0 5px #c0e0ff44}
+.withMap .shade:before{left:0}.withMap .shade:after{right:0}
+@media(max-height:680px){
+ .withMap main{--gutter:14px;--orbit:min(31vw,16.5dvh)}
+ .withMap #stats{margin-top:4px}
+ .withMap #stats small{font-size:10px;margin-top:3px}
+ .withMap .mapFrame .zoom,.withMap .credits{top:8px}
+}
+@media(max-height:535px){
+ .withMap main{--gutter:7px}
+ .withMap #stats{margin-block:0 8px}
+ .withMap #stats div{width:auto;aspect-ratio:auto;flex-direction:row;gap:8px;background:none;box-shadow:none}
+ .withMap #stats div:before,.withMap #stats div:after,.withMap #stats b:before{display:none}
+ .withMap #stats b{font-size:20px}
+ .withMap #stats small{font-size:11px;margin-top:0}
+}

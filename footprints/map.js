@@ -371,7 +371,12 @@ const Atlas=(()=>{
   resize.observe(el)
   return {
    view(){return {center:map.getCenter(),bounds:map.getBounds(),zoom:map.getZoom()}},
-   remove(){resize.disconnect();map.remove()}
+   remove(){
+    resize.disconnect()
+    map.remove()
+    // A delayed moveend after rotation must not redraw a detached map.
+    map.off()
+   }
   }
  }
  return {setup,footprints}
