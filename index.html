@@ -670,6 +670,7 @@ function Screening(canvas) {
 
 
  function playOpening(){
+  const durationMs=5000
   const intro=document.createElement('button')
   intro.id='overture'
   intro.type='button'
@@ -709,8 +710,11 @@ function Screening(canvas) {
     draw()
   }
   function draw(){
-    const t=(performance.now()-start)/1000
-    if(t>=2.84){close();return}
+    const progress=(performance.now()-start)/durationMs
+    if(progress>=1){close();return}
+    // Keep the camera and page reveal on the same timeline. Ease the pace
+    // through the middle so the pair settle and the title lingers.
+    const t=2.84*progress+.13*Math.sin(2*Math.PI*progress)
     if(t>=2&&t<2.59)body.style.setProperty('--seat-intro-scale',shot.homeScale(t))
     else if(t>=2.59)body.style.removeProperty('--seat-intro-scale')
     try{shot.render(t)}catch{close()}
@@ -721,8 +725,6 @@ function Screening(canvas) {
   }
   try{
     shot=Screening(canvas)
-    start=performance.now()
-    watch=setTimeout(close,2890)
     intro.addEventListener('click',close)
     document.addEventListener('keydown',key,true)
     document.addEventListener('visibilitychange',visibility)
@@ -730,6 +732,8 @@ function Screening(canvas) {
     window.addEventListener('resize',resize)
     for(const item of behind)item.setAttribute('inert','')
     body.prepend(intro)
+    start=performance.now()
+    watch=setTimeout(close,durationMs)
     resize()
     if(!done)frame=requestAnimationFrame(play)
   }catch{close()}
