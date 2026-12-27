@@ -1,6 +1,6 @@
 <!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=theme-color content="#060608"><title>双人座 · TWO SEATS</title>
 <link rel="stylesheet" href="footprints/vendor/leaflet.css">
-<link rel="stylesheet" href="footprints/site.css?v=7">
+<link rel="stylesheet" href="footprints/site.css?v=8">
 <style>
 *{box-sizing:border-box}body{margin:auto;background:#050506;color:#fafafa;font:15px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;max-width:560px;color-scheme:dark}button,input,textarea,select{font:inherit;color:inherit}button{border:0;background:none;padding:0;cursor:pointer}header,nav,.line{display:flex;align-items:center;gap:18px}header{padding:max(18px,env(safe-area-inset-top)) 6% 12px;height:calc(80px + env(safe-area-inset-top))}header b{font-size:22px;margin-right:auto;letter-spacing:1px}header small{display:block;font-size:10px;letter-spacing:1.45px}header button{font-size:24px}
 nav{position:fixed;bottom:0;width:min(100%,560px);padding:12px 9% max(24px,env(safe-area-inset-bottom));justify-content:space-between;background:linear-gradient(transparent,#050506 20%);padding-inline:min(9vw,50px);z-index:3}nav:before{content:'';position:absolute;top:12px;width:82%;height:1px;background:#555}nav button{position:relative;color:#aaa;font-size:16px;letter-spacing:2px;padding:13px 4px}nav .on{color:white;font-weight:600}
@@ -60,46 +60,60 @@ nav button:first-child{grid-column:2}
 #glow>div{position:absolute;inset:0;overflow:hidden;isolation:isolate;background:#070709;
  --a:#101010;--b:#121212;--c:#171717;--d:#111;--e:#101010}
 #glow .field{position:absolute;inset:0}
-#glow .wash,#glow .reflection{position:absolute;left:50%;top:44%;width:32px;height:48px;
- transform:translate(-50%,-50%) scale(var(--sx),var(--sy));pointer-events:none}
-#glow :is(canvas,img){display:block;width:100%;height:100%;aspect-ratio:auto;object-fit:fill;background:transparent}
-#glow .wash>*{filter:blur(4px) saturate(1.45) brightness(.52);opacity:.58}
-#glow .sampled .wash>*{opacity:.24}
+/* Sampled artwork uses screen-sized colour fields. Cross-origin artwork
+   keeps its original pixels until the browser blurs it. No enlarged thumbnails. */
+#glow .wash,#glow .reflection{position:absolute;left:50%;top:44%;width:68%;height:64%;
+ transform:translate(-50%,-50%) scale(2);pointer-events:none}
+#glow .reflection{top:48%;width:77%;height:66%}
+#glow img{display:block;width:100%;height:100%;aspect-ratio:auto;object-fit:fill;background:transparent}
+#glow .wash img{filter:blur(clamp(18px,6.5vmin,39px)) saturate(1.42) brightness(.48);opacity:.59}
+#glow .reflection img{filter:blur(clamp(20px,7.5vmin,44px)) saturate(1.28) contrast(.73) brightness(1.4)}
 #glow .field:after{content:"";position:absolute;inset:0;background:linear-gradient(#020205eb,transparent 33%,transparent 50%,#030306b0 75%,#030306 94%)}
 #glow:not(:empty)~nav{background:none}
+/* A single fixed 48px dither tile only on the backdrop. At most 2/255
+   opacity per native pixel; it never moves with a swipe or covers the art. */
+#glow:not(:empty):after{content:"";position:absolute;inset:0;
+ background:url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwAgMAAAAqbBEUAAAACVBMVEX///////////+OSuX+AAAAA3RSTlMAAQINY5SzAAACCUlEQVR4nAXBUWuyUBgA4JdBUbtaoXLsqnM4Sn6/okWGejVFRbtKUXH/YpOMc7pKUdFdLVmw/cvveYBGZRhLl/MmZA748+5FZ3fLcw0Pmqj/S4t9GseOAva55LQm+mHvidBFtRMFPGicLofZgirHYFS9RFxCci1PH/ZKrHzE4NXL5PYaT0yUtLAS/NZHXsLKwzOMYvUkVDYnGb6B4MWufonXNc01oEUhJfRgGu1nBX9Kp83Dx3fnGTLAiEmLpyptcQYK4+yt7PEFWRIEMf695uQgXKIRpsJ1Sl6GoP9Cc9j2Na4G0zNR+wbDLghWiygY6dGCJFssbn3Djd32BMx4xAYRlTJABuAdCVJdMfqyGYEzVn/qZy79Eyo44PdYKBB9LGsR1vx1tk9wyVP0BdUo5w9JCNP7uAXN1JYiG7E+ISlU/b1vsKsnl+kS5gd65rWu8Z+WAaUlkfSgZcQjcN3EF6OpPGLbNxD0/oo1Z/1hIhl4yOyuFmt2rhsgtvUaKogLmroEI8W/NSfC0eUBZCJTGtxZeGgKoIllyaZy8vcrBwa3J8QuTV+6MVgcVFdZIc4KqsB7RovTrUf2Q/UAJ506zz0pm5UteA4S68mk4fmmACKrLoruGS5aA1C/Q40wsHNFHEh//KVTSc6wKRDIz/4nO85yt1dCSDbmnH7XZb0tF7B7ciPkUHUqS+Z/3yC/hMzO1d4AAAAASUVORK5CYII=") 0 0/var(--tile,24px) auto;
+ -webkit-mask-image:linear-gradient(#000 55%,transparent 84%);
+ mask-image:linear-gradient(#000 55%,transparent 84%)}
+
 /* A square top and two straight sides. Clip the fade to this card's title. */
 #glow .upper{position:absolute;inset:0 0 auto;height:var(--cut,0px);overflow:hidden;z-index:1;
- --fade:linear-gradient(to top,transparent,rgba(0,0,0,.1) calc(.2 * var(--rise)),rgba(0,0,0,.5) calc(.5 * var(--rise)),rgba(0,0,0,.9) calc(.8 * var(--rise)),#000 var(--rise));
+ --fade:linear-gradient(to top,transparent,rgba(0,0,0,.024) calc(.1 * var(--rise)),rgba(0,0,0,.095) calc(.2 * var(--rise)),
+  rgba(0,0,0,.206) calc(.3 * var(--rise)),rgba(0,0,0,.794) calc(.7 * var(--rise)),rgba(0,0,0,.905) calc(.8 * var(--rise)),
+  rgba(0,0,0,.976) calc(.9 * var(--rise)),#000 var(--rise));
  -webkit-mask-image:var(--fade);mask-image:var(--fade)}
 #glow .aura{position:absolute;inset:0 0 auto;height:var(--viewH);overflow:hidden;opacity:0;
- /* The two side lights stay constant. At the top they diffuse inwards
-    and taper towards the centre, over the same continuous poster colour. */
- --edge:#000,rgba(0,0,0,.84) 4px,rgba(0,0,0,.45) 10px,rgba(0,0,0,.14) 18px,transparent 34px;
- --bloom:rgba(0,0,0,.95),rgba(0,0,0,.68) 15%,rgba(0,0,0,.27) 37%,rgba(0,0,0,.07) 64%,transparent;
- --crown:rgba(0,0,0,.9),rgba(0,0,0,.53) 32%,rgba(0,0,0,.20) 63%,transparent;
+ /* Gaussian falloff with a flat shoulder and a long tail. */
+ --edge:#000,rgba(0,0,0,.98) 2px,rgba(0,0,0,.923) 4px,rgba(0,0,0,.835) 6px,
+  rgba(0,0,0,.726) 8px,rgba(0,0,0,.487) 12px,rgba(0,0,0,.375) 14px,rgba(0,0,0,.278) 16px,
+  rgba(0,0,0,.198) 18px,rgba(0,0,0,.135) 20px,rgba(0,0,0,.089) 22px,rgba(0,0,0,.056) 24px,
+  rgba(0,0,0,.034) 26px,rgba(0,0,0,.02) 28px,rgba(0,0,0,.006) 32px,transparent 39px;
+ --bloom:rgba(0,0,0,.91),rgba(0,0,0,.83) 10%,rgba(0,0,0,.6) 22%,rgba(0,0,0,.27) 39%,rgba(0,0,0,.08) 57%,rgba(0,0,0,.014) 78%,transparent;
+ --crown:rgba(0,0,0,.88),rgba(0,0,0,.8) 14%,rgba(0,0,0,.53) 33%,rgba(0,0,0,.21) 58%,rgba(0,0,0,.055) 78%,transparent;
  --rim:linear-gradient(to right,var(--edge)),linear-gradient(to left,var(--edge)),
   radial-gradient(ellipse 108px 98px at left top,var(--bloom)),
   radial-gradient(ellipse 108px 98px at right top,var(--bloom)),
-  radial-gradient(ellipse 72% 27px at left top,var(--crown)),
-  radial-gradient(ellipse 72% 27px at right top,var(--crown));
+  radial-gradient(ellipse 72% 33px at left top,var(--crown)),
+  radial-gradient(ellipse 72% 33px at right top,var(--crown));
  -webkit-mask-image:var(--rim);mask-image:var(--rim)}
-#glow .aura.lit{opacity:.36}
-#glow .reflection{top:48%;transform:translate(-50%,-50%) scale(calc(var(--sx) * 1.45),calc(var(--sy) * 1.25))}
-#glow .reflection>*{filter:blur(4px) saturate(1.35) contrast(.72) brightness(1.45)}
-#glow .aura:before,#glow .aura:after{content:"";position:absolute;left:50%;top:50%;width:320px;height:320px;transform:translate(-50%,-50%) scale(var(--span))}
-#glow .aura:before{background:conic-gradient(from -32deg at 50% 39%,var(--five),var(--one) 11%,var(--two) 26%,var(--three) 41%,var(--four) 56%,var(--two) 71%,var(--one) 88%,var(--five))}
-#glow .aura:after{background:conic-gradient(from 18deg,transparent,#ffffff22 7%,transparent 15% 60%,#ffffff1a 69%,transparent 79%)}
+#glow .aura.lit{opacity:.305}
+/* Drift only the colour, never the mask or an upscaled conic texture. */
+#glow .aura:before,#glow .aura:after{content:"";position:absolute;inset:-14% 0;pointer-events:none}
+#glow .sampled .aura:before{
+ background:linear-gradient(130deg,var(--five),transparent 56%),linear-gradient(215deg,var(--two),transparent 59%),
+  linear-gradient(154deg,var(--one) 26%,var(--three) 62%,var(--four))}
+#glow .aura:after{
+ background:radial-gradient(ellipse 78% 35% at 0% 30%,#ffffff16,transparent),
+  radial-gradient(ellipse 78% 33% at 100% 54%,#ffffff13,transparent)}
 @media(prefers-reduced-motion:no-preference){
  #glow .sampled .aura.lit:before{animation:edgeDrift 13s ease-in-out -3s infinite alternate}
  #glow .aura.lit:after{animation:edgeDrift 8s ease-in-out -2s infinite alternate-reverse}
  #glow .aura.lit{animation:edgePulse 5s ease-in-out -1.5s infinite alternate}
  #glow .turning .aura.lit,#glow .turning .aura.lit:before,#glow .turning .aura.lit:after{animation-play-state:paused}
 }
-@keyframes edgeDrift{
- from{transform:translate(-50%,-50%) scale(var(--span)) rotate(-25deg)}
- to{transform:translate(-50%,-50%) scale(var(--span)) rotate(32deg)}
-}
-@keyframes edgePulse{from{opacity:.33}to{opacity:.39}}
+@keyframes edgeDrift{from{transform:translateY(-8%)}to{transform:translateY(8%)}}
+@keyframes edgePulse{from{opacity:.285}to{opacity:.325}}
 body:has(dialog[open]) #glow .aura.lit{animation:none;opacity:0}
 body:has(dialog[open]) #glow .aura.lit:before,body:has(dialog[open]) #glow .aura.lit:after{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){nav:after{transition:none}}
@@ -272,9 +286,7 @@ function sizeRim(){
  if(w<80||h<80||rimSize===w+'x'+h)return
  rimSize=w+'x'+h
  root.style.setProperty('--viewH',h+'px')
- root.style.setProperty('--span',Math.hypot(w,h)/310)
- root.style.setProperty('--sx',w/24)
- root.style.setProperty('--sy',h/44)
+ root.style.setProperty('--tile',48/(window.devicePixelRatio||1)+'px')
 }
 // Ignore black bars, paper whites and specular highlights. Prefer colour
 // clusters over a global average, so a small red title survives on a grey print.
@@ -341,12 +353,12 @@ function colourLayer(layer,img){
     }
    }catch{} // Redirects and browser privacy settings can block readback.
   }
-  layer.querySelector('.wash').append(tones?sample:reflection())
   if(tones){
    tones.wash.forEach((colour,i)=>layer.style.setProperty('--'+'abcde'[i],colour))
    tones.edge.forEach((colour,i)=>aura.style.setProperty('--'+['one','two','three','four','five'][i],colour))
    layer.classList.add('sampled')
   }else{
+   layer.querySelector('.wash').append(reflection())
    const strip=document.createElement('span')
    strip.className='reflection'
    strip.append(reflection())
