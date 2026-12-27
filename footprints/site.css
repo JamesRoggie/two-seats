@@ -41,8 +41,9 @@ body:has(dialog[open]){overflow:hidden}
 /* Only frame the footprint map. Keep the original stats and the pin picker. */
 .withMap main>.mapFrame{
  margin:clamp(14px,2.5dvh,26px) var(--pad) clamp(16px,3dvh,30px);
- min-height:0;overflow:hidden;
- outline:6px solid #000}
+ min-height:0;overflow:hidden;border-radius:20px;
+ box-shadow:0 0 0 6px #000}
+.withMap .mapFrame>#map,.withMap .mapFrame>.shade{border-radius:inherit}
 .withMap .mapFrame .shade{
  background:linear-gradient(#01030659,transparent 25%,transparent 80%,#01030659);
  box-shadow:inset 0 0 0 1px #000}
