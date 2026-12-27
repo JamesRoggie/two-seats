@@ -113,7 +113,7 @@ const SeatMap=(()=>{
   toastTimer=setTimeout(()=>button.remove(),4400)
  }
  function options(){
-  show('<h2>足迹</h2><p class="mapInfo">每颗光点代表一场电影。轻点光点回看那天的电影，双指可以缩放地图。</p><div id="tools"><button class="row" id="pair" onclick="pair()">'+esc(notice||(vault?'双人同步 · 检查中':'双人同步 · 点击连接'))+'</button>'+dataControls()+(records.some(v=>v.id.startsWith('demo'))?'<button class="row" onclick="clean();d.close()">清除示例</button>':'')+'</div>')
+  show('<h2>足迹</h2><div id="tools"><button class="row" id="pair" onclick="pair()">'+esc(notice||(vault?'双人同步 · 检查中':'双人同步 · 点击连接'))+'</button>'+dataControls()+(records.some(v=>v.id.startsWith('demo'))?'<button class="row" onclick="clean();d.close()">清除示例</button>':'')+'</div>')
  }
  function credits(){
   show('<h2>地图来源</h2><p class="mapInfo">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a> · OpenFreeMap · OpenMapTiles<br>影院信息参考猫眼及 OpenStreetMap，门店可能更名或迁址。</p><a class="mapLink" href="footprints/credits.html?v=6" target="_blank" rel="noreferrer">查看来源与许可 ↗</a>')

@@ -14,7 +14,7 @@ main{padding:0 5% 115px}.hero{
 .hero h1{font-size:26px;margin:14px 0 3px}.hero p{margin:16px 0;font-size:13px}.dots{display:flex;gap:9px}.dots button{width:6px;height:6px;border-radius:100%;background:#fff4}.dots .active{background:white}
 img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;background:#181818}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:19px 8px;margin-top:10px}.grid button{min-width:0}.grid b,.grid small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:5px;font-size:13px}.grid small{font-size:10px;color:#bbb}.line>*{flex:1}.stats{text-align:center;margin:20px 0}.stats b{display:block;font-size:26px}small{color:#bbb}header small{color:white}
 dialog{background:#101013;border:0;width:min(100%,540px);margin:auto auto 0;padding:20px 22px 44px;border-radius:20px 20px 0 0;max-height:92dvh}dialog::backdrop{background:#0009}#close{float:right;font-size:24px}h2{margin:0 0 18px}input,textarea,select,.btn{width:100%;padding:12px;background:#222226;border:0;border-radius:8px;margin:6px 0 14px;font-size:16px}.primary{background:white;color:#111}.row{border-bottom:1px solid #ffffff25;padding:14px 0;text-align:left;width:100%}.row span{float:right;color:#aaa}.photo{aspect-ratio:auto;margin:10px 0}p{line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}.map{position:relative;overflow:hidden;height:38dvh;background:#10151d;margin:0 -5.5%}.map img{position:absolute;width:256px;height:256px}.pin{position:absolute;color:#ffe2a9;text-shadow:0 0 9px orange,0 1px 3px black;background:#0007;padding:4px;border-radius:6px}.map a{position:absolute;bottom:0;right:0;color:white;font-size:10px;background:#111}label{display:block;color:#ccc}#notice{text-align:center;font-size:12px;color:#bbb}
-nav,#mode{visibility:hidden}.live nav,.live #mode{visibility:visible}.grid>*{min-width:0}#tools{font-size:12px;color:#bbb;text-align:center;margin:22px auto}#tools button{padding:12px} .hero img{max-width:100%}#book{position:relative}body:not(.live)>header,body:not(.live)>nav,body:not(.live)>main,.live #book{display:none}
+nav,#mode{visibility:hidden}.live nav,.live #mode{visibility:visible}.grid>*{min-width:0} .hero img{max-width:100%}#book{position:relative}body:not(.live)>header,body:not(.live)>nav,body:not(.live)>main,.live #book{display:none}
 #book a{color:inherit;text-decoration:none}#book article{height:100vh;height:100dvh;min-height:490px;position:relative;display:flex;flex-direction:column;justify-content:center;overflow:hidden;scroll-snap-align:start}
 #book aside{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
 #book aside article{flex:0 0 100%;text-align:center;background:radial-gradient(ellipse at 50% 44%,var(--c),#060609 79%)}
@@ -234,7 +234,14 @@ body,main{overflow-x:clip}
 #port .agree input{flex:none;width:18px;height:18px;accent-color:#ffdbab}
 #port .conflictRows{max-height:26dvh;overflow:auto;font-size:13px}
 #port #previewError{color:#ffcda5}
-#tools #dataBackup{width:auto;font:inherit;text-align:center;border:0}
+/* The map menu is the single home for sharing and backup actions. */
+#tools{clear:both;margin:0;color:#e3e3e7;text-align:left;font-size:15px}
+#tools .row{display:flex;align-items:center;justify-content:space-between;gap:16px;
+ min-height:52px;line-height:1.5;padding:14px 0;border:0;overflow-wrap:anywhere}
+#tools .row+.row{border-top:1px solid #ffffff1c}
+#tools .row:after{content:"";flex:none;width:7px;height:7px;margin-right:4px;
+ border-top:1.4px solid #85858e;border-right:1.4px solid #85858e;transform:rotate(45deg)}
+#tools .row:active{color:#fff;background:#ffffff08}
 #portResult{scroll-margin-top:18px}
 
 /* Keep the view switch and add action on the same optical centre. */
@@ -257,7 +264,7 @@ body>header :is(#mode,#add):active{opacity:.62}
 <script src="footprints/map.js?v=7"></script>
 <script src="footprints/finder.js?v=6"></script>
 <script src="footprints/picker.js?v=6"></script>
-<script src="footprints/site.js?v=8"></script>
+<script src="footprints/site.js?v=9"></script>
 <script id="sync-config" type="text/plain">sb_publishable_w_W6y9l3hEZBlShBaDj6TA_k0iSYnFh</script>
 <script src="portable.js?v=2"></script>
 <script type="application/json" id="archive"></script><script>
@@ -460,9 +467,10 @@ function render(){
   glowObserver?.observe($('.stage'))
  }
  document.body.classList.add('live');$('#book')?.remove();fitGlow()
- if(tab===1||grid||tab===2&&!mapsReady)main.insertAdjacentHTML('beforeend','<div id=tools>'+
-  (isCopy?'<p>这是只读网页副本。请在原网站的「数据备份与恢复」中选择此文件恢复。</p>':'<button id=pair onclick="pair()">'+esc(notice||(vault?'双人同步 · 检查中':'双人同步 · 点击连接'))+'</button><br>')+
-  dataControls()+(!isCopy&&records.some(v=>v.id.startsWith('demo'))?'<button onclick="clean()">清除示例</button>':'')+'</div>')
+ // An offline copy or unavailable map has no options button.
+ if(tab===2&&!mapsReady)main.insertAdjacentHTML('beforeend','<div id=tools>'+
+  (isCopy?'<p>这是只读网页副本。请在原网站的「数据备份与恢复」中选择此文件恢复。</p>':'<button class=row id=pair onclick="pair()">'+esc(notice||(vault?'双人同步 · 检查中':'双人同步 · 点击连接'))+'</button>')+
+  dataControls()+(!isCopy&&records.some(v=>v.id.startsWith('demo'))?'<button class=row onclick="clean()">清除示例</button>':'')+'</div>')
  scrollTo(0,0)
 }
 function dataControls(){
