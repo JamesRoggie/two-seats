@@ -72,8 +72,16 @@ nav button:first-child{grid-column:2}
  --fade:linear-gradient(to top,transparent,rgba(0,0,0,.1) calc(.2 * var(--rise)),rgba(0,0,0,.5) calc(.5 * var(--rise)),rgba(0,0,0,.9) calc(.8 * var(--rise)),#000 var(--rise));
  -webkit-mask-image:var(--fade);mask-image:var(--fade)}
 #glow .aura{position:absolute;inset:0 0 auto;height:var(--viewH);overflow:hidden;opacity:0;
+ /* The two side lights stay constant. At the top they diffuse inwards
+    and taper towards the centre, over the same continuous poster colour. */
  --edge:#000,rgba(0,0,0,.84) 4px,rgba(0,0,0,.45) 10px,rgba(0,0,0,.14) 18px,transparent 34px;
- --rim:linear-gradient(to bottom,var(--edge)),linear-gradient(to right,var(--edge)),linear-gradient(to left,var(--edge));
+ --bloom:rgba(0,0,0,.95),rgba(0,0,0,.68) 15%,rgba(0,0,0,.27) 37%,rgba(0,0,0,.07) 64%,transparent;
+ --crown:rgba(0,0,0,.9),rgba(0,0,0,.53) 32%,rgba(0,0,0,.20) 63%,transparent;
+ --rim:linear-gradient(to right,var(--edge)),linear-gradient(to left,var(--edge)),
+  radial-gradient(ellipse 108px 98px at left top,var(--bloom)),
+  radial-gradient(ellipse 108px 98px at right top,var(--bloom)),
+  radial-gradient(ellipse 72% 27px at left top,var(--crown)),
+  radial-gradient(ellipse 72% 27px at right top,var(--crown));
  -webkit-mask-image:var(--rim);mask-image:var(--rim)}
 #glow .aura.lit{opacity:.36}
 #glow .reflection{top:48%;transform:translate(-50%,-50%) scale(calc(var(--sx) * 1.45),calc(var(--sy) * 1.25))}
@@ -240,7 +248,13 @@ const mapsReady=typeof SeatMap!=='undefined'&&SeatMap.supported()
 d.addEventListener('close',()=>{if(mapsReady&&!d.open){SeatMap.disposePicker();SeatMap.takeVenue()}})
 function show(body){if(mapsReady)SeatMap.disposePicker();$('section').innerHTML=body;d.showModal();d.scrollTop=0}
 $('#close').onclick=()=>d.close()
-function gallery(list){return '<div class=grid>'+list.map(m=>'<button onclick="openFilm('+data.indexOf(m)+')">'+poster(m)+'<b>'+esc(m.name)+'</b><small>'+esc(m.en)+'</small><small>'+esc(m.date?.replaceAll('-','.'))+'</small></button>').join('')+'</div>'}
+function gallery(list){
+ return '<div class=grid>'+list.map((m,i)=>{
+  const sameDay=m.date&&(list[i-1]?.date===m.date||list[i+1]?.date===m.date)
+  const stamp=(m.date||'').replaceAll('-','.')+(sameDay&&m.time?' '+m.time.slice(0,5):'')
+  return '<button onclick="openFilm('+data.indexOf(m)+')">'+poster(m)+'<b>'+esc(m.name)+'</b><small>'+esc(m.en)+'</small><small>'+esc(stamp)+'</small></button>'
+ }).join('')+'</div>'
+}
 function openFilm(i){if(!tab&&grid){pos=items.indexOf(data[i]);grid=false;render();return}detail(data[i])}
 let rimSize=''
 function sizeRim(){
@@ -380,12 +394,20 @@ function wishEntrance(){
   reveal.observe(tile)
  })
 }
+// Local calendar dates and times are fixed-width strings. Missing times
+// follow timed screenings that day. Use the same stable order on both devices.
+function watchedOrder(a,b){
+ const desc=(x,y)=>x>y?-1:x<y?1:0
+ const clock=t=>t?.length===5?t+':00':t||''
+ return desc(a.date,b.date)||desc(clock(a.time),clock(b.time))||
+  desc(a.created||0,b.created||0)||desc(a.id||'',b.id||'')
+}
 function render(){
  if(mapsReady)SeatMap.reset()
  reveal?.disconnect();glowObserver?.disconnect()
  gesture=null;finish(false);clearNearby()
  data=snapshot&&true?JSON.parse(snapshot).items:demo
- data.sort((a,b)=>(b.date||'').localeCompare(a.date||'')||b.created-a.created)
+ data.sort((a,b)=>tab===0&&a.date&&b.date?watchedOrder(a,b):(b.date||'').localeCompare(a.date||'')||b.created-a.created)
  items=data.filter(m=>tab===1?!m.date:m.date)
  if(pos>=items.length)pos=0
  $('nav').style.setProperty('--offset',tab*100+'%')
@@ -443,7 +465,12 @@ function card(m){
  return b
 }
 function dots(){
- $('.dots').innerHTML=items.slice(0,7).map((_,i)=>'<button aria-label="翻阅" onclick="slide('+(i-pos%7)+')" class="'+(i===pos%7?'active':'')+'"></button>').join('')
+ // Anchor the seven visible dots to the real viewing order, even after page 7.
+ const start=Math.max(0,Math.min(pos-3,items.length-7))
+ $('.dots').innerHTML=items.slice(start,start+7).map((_,i)=>{
+  const at=start+i
+  return '<button aria-label="第 '+(at+1)+' 部" onclick="slide('+(at-pos)+')" class="'+(at===pos?'active':'')+'"></button>'
+ }).join('')
 }
 // Only keep the neighbours of the active card. No persistent cache and no
 // parsing large data URLs, decoding or reading pixels on every pointer move.
