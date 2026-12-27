@@ -149,6 +149,8 @@ const VenuePicker=(()=>{
   const value=name.value.trim()
   matches.replaceChildren()
   if(!townKey()){hint.textContent='请先输入城市。';return}
+  // Keep saved cinema coordinates available for matching after the user types.
+  if(entry.id==='record'&&!Finder.key(value)){rows=[];hint.textContent='';return}
   const result=Finder.search(options,value,townKey())
   rows=result.rows
   if(ready&&result.match){

@@ -749,7 +749,7 @@ function Screening(canvas) {
 <script src="footprints/vendor/coordtransform.js"></script>
 <script src="footprints/map.js?v=7"></script>
 <script src="footprints/finder.js?v=6"></script>
-<script src="footprints/picker.js?v=6"></script>
+<script src="footprints/picker.js?v=7"></script>
 <script src="footprints/site.js?v=9"></script>
 <script id="sync-config" type="text/plain">sb_publishable_w_W6y9l3hEZBlShBaDj6TA_k0iSYnFh</script>
 <script src="portable.js?v=2"></script>
@@ -2389,13 +2389,18 @@ function edit(m,watched=m.date||tab!==1){
  const fromMap=mapsReady?SeatMap.takeVenue():null
  const now=new Date(),today=new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,10)
  function field(k,t,type='text'){return '<label>'+t+'<input name="'+k+'" type="'+type+'" value="'+esc(m[k]||(k==='date'?today:''))+'" '+(k==='name'?'required':'')+'></label>'}
- show('<h2>电影记录</h2><form id=record><select id=status><option>看过</option><option>想看</option></select>'+field('name','中文名')+field('en','英文名（请核对）')+field('year','上映年份')+field('minutes','片长（分钟）','number')+'<label>更换海报<input type=file accept="image/*" id=cover></label><div id=visit>'+field('date','观影日期','date')+field('time','时间','time')+(mapsReady?SeatMap.fields():field('city','城市')+field('place','影院或其他场所')+field('coords','地图坐标（经度,纬度，选填）'))+'<label>观影回忆<textarea name=note>'+esc(m.note)+'</textarea></label><label>添加票根和照片<input id=photos type=file multiple accept="image/*"></label></div><p id=recordNotice>'+(vault?'已开启双人同步。记录和照片会同步至配对设备。':'仅在本机保存。可在合集或足迹设置中保存网页副本。')+'</p><button id=saveRecord class="primary btn">保存</button></form>')
+ show('<h2>电影记录</h2><form id=record><select id=status><option>看过</option><option>想看</option></select>'+
+  field('name','中文名')+field('en','英文名')+field('minutes','片长','number')+
+  '<div id=visit>'+field('date','观影日期','date')+
+  (mapsReady?SeatMap.fields():field('city','城市')+field('place','影院或其他场所')+field('coords','地图坐标（经度,纬度，选填）'))+
+  '<label>添加照片<input id=photos type=file multiple accept="image/*"></label></div>'+
+  '<button id=saveRecord class="primary btn">保存</button></form>')
  const studio=edition(m)
  const chosen=studio&&studio.url===coverFor(m)
  let option=null,usePreview=false,manualArt=null
  if(m.catalogKey||m.douban||impFor(m)){
   const selected=selectedLabel(m)
-  const text=chosen?credit(studio):selected?'自选 · '+selected+' 封面':m.poster?'保留现有海报':'可从相册选择海报'
+  const text=chosen?credit(studio):selected?'自选 · '+selected+' 封面':m.poster?'保留现有海报':'保存后可在详情页更换海报'
   const pending=(chosen||!coverFor(m))?previews(m,true):[]
   $('#record').insertAdjacentHTML('afterbegin','<div class=chosen>'+poster(!chosen&&pending.length?{...m,poster:pending[0].url}:m)+'<small>'+sourceLink(m)+'<div class=artNote>'+text+'</div>'+(pending.length?'<button type=button id=catalogCover hidden disabled aria-pressed=false>选用封面</button>':'')+'</small></div>')
   if(pending.length){
@@ -2408,7 +2413,7 @@ function edit(m,watched=m.date||tab!==1){
      toggle.remove()
      img.onUnavailable=null
      noArt(img)
-     note.textContent='高清图暂不可用，可从相册选择'
+     note.textContent='高清图暂不可用，保存后可在详情页更换海报'
      return
     }
     note.textContent='正在载入'+option.label+'封面…'
@@ -2436,14 +2441,12 @@ function edit(m,watched=m.date||tab!==1){
    }
   }
  }
- const cover=$('#cover')
  const record=$('#record')
  const mount=()=>{
   if(!record.isConnected||!d.open)return
   const trigger=impOpenButton(record.querySelector('.chosen small')||record,m,choice=>{
    manualArt=choice.url
    usePreview=false
-   cover.value=''
    $('#catalogCover')?.remove()
    const thumb=$('.chosen img')
    if(!thumb){
@@ -2458,17 +2461,6 @@ function edit(m,watched=m.date||tab!==1){
  }
  if(impDirectory)mount()
  else searchIndex().then(mount).catch(()=>{})
- cover.onchange=()=>{
- const thumb=$('.chosen img')
- if(!thumb||!cover.files[0])return
- usePreview=false;manualArt=null
- thumb.onUnavailable=null
- $('#catalogCover')?.remove()
- $('.chosen .artNote').textContent='自选封面'
- const url=URL.createObjectURL(cover.files[0])
- thumb.onload=()=>{URL.revokeObjectURL(url);thumb.onload=null}
- thumb.src=url
- }
  let locationControl
  const s=$('#status');s.selectedIndex=watched?0:1
  s.onchange=()=>{
@@ -2494,7 +2486,7 @@ function edit(m,watched=m.date||tab!==1){
   Object.assign(m2,location.fields)
  }
  b.disabled=true;b.textContent='保存中…'
- if(norm(m2.name)!==norm(m.name)||(m.year&&m2.year!==String(m.year))){
+ if(norm(m2.name)!==norm(m.name)){
   delete m2.maoyan;delete m2.preview;delete m2.pic;delete m2.listing;delete m2.imdb;delete m2.releaseDate
   if(!studio){delete m2.catalogKey;delete m2.douban}
  }else if(usePreview&&option)m2.poster=option.url
@@ -2506,9 +2498,12 @@ function edit(m,watched=m.date||tab!==1){
   m2.originalPoster=m2.originalPoster||coverFor(m2)
   m2.poster=manualArt
  }
- try{if($('#cover').files[0]){m2.originalPoster=m2.originalPoster||coverFor(m2);m2.poster=await upload($('#cover').files[0])}m2.photos=[...(m.photos||[])]
- for(let file of $('#photos').files)m2.photos.push(await upload(file))
- await save(m2,false,location)}catch(err){alert(err.message)}finally{b.disabled=false;b.textContent='保存'}}
+ try{
+  m2.photos=[...(m.photos||[])]
+  for(const file of $('#photos').files)m2.photos.push(await upload(file))
+  await save(m2,false,location)
+ }catch(err){alert(err.message)}finally{b.disabled=false;b.textContent='保存'}
+ }
 }
 async function save(item,del=false,location){
  await api('/api',JSON.stringify({item,del}),location)
