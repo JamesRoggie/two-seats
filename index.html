@@ -1184,7 +1184,7 @@ function detail(m){
    if(!input.isConnected||!d.open)return
    const updated={...m,poster:image,originalPoster:restore?null:byImage.has(image)?coverFor(m):m.originalPoster||coverFor(m)}
    const next=records.map(r=>r.id===m.id?updated:r)
-   try{await persist(next)}catch(e){alert('未保存。'+e.message);return}
+   try{await persist(next)}catch(e){alert('海报未保存，原记录已保留。'+(e.name==='QuotaExceededError'?'请先备份并腾出设备空间，勿清除网站数据。':e.message));return}
    snapshot=JSON.stringify({items:records,can:true})
    const y=scrollY
    render()
@@ -1220,7 +1220,7 @@ function detail(m){
    btn.disabled=true
    btn.textContent='处理中…'
    try{await change(await upload(input.files[0]))}
-   catch{alert('无法更换海报，请检查图片格式或浏览器空间。原图已保留。')}
+   catch{alert(navigator.onLine?'无法更换海报，请检查图片格式或浏览器空间。原图已保留。':'离线时无法读取这张海报，请联网后重新选择。原图已保留。')}
    finally{btn.disabled=false;btn.textContent='更换海报';input.value=''}
   }
   if($('#restore'))$('#restore').onclick=()=>change(m.originalPoster,true)
@@ -1250,7 +1250,7 @@ function memories(m){
    if(!input.isConnected||!d.open)return
    const updated={...m,poster:image,originalPoster:restore?null:byImage.has(image)?coverFor(m):m.originalPoster||coverFor(m)}
    const next=records.map(r=>r.id===m.id?updated:r)
-   try{await persist(next)}catch(e){alert('未保存。'+e.message);return}
+   try{await persist(next)}catch(e){alert('海报未保存，原记录已保留。'+(e.name==='QuotaExceededError'?'请先备份并腾出设备空间，勿清除网站数据。':e.message));return}
    snapshot=JSON.stringify({items:records,can:true})
    const y=scrollY
    render()
@@ -1264,7 +1264,7 @@ function memories(m){
    btn.disabled=true
    btn.textContent='处理中…'
    try{await change(await upload(input.files[0]))}
-   catch{alert('无法更换海报，请检查图片格式或浏览器空间。原图已保留。')}
+   catch{alert(navigator.onLine?'无法更换海报，请检查图片格式或浏览器空间。原图已保留。':'离线时无法读取这张海报，请联网后重新选择。原图已保留。')}
    finally{btn.disabled=false;btn.textContent='更换海报';input.value=''}
   }
   if($('#restore'))$('#restore').onclick=()=>change(m.originalPoster,true)
@@ -1388,25 +1388,120 @@ function viewMemories(album,photos,index,commit){
 const key='twoSeatsPagesV1双人座 · TWO SEATS',cloudKey=key+'Cloud'
 const embedded=$('#archive')?.textContent
 const isCopy=!!embedded||!!$('#archive')?.hasAttribute('data-snapshot')
-let records,localRaw=null,cached=null,vault=null,working=false,notice=''
-try{
- if(typeof Portable==='undefined')throw Error('数据组件未载入，请检查网络并刷新。')
- if(embedded==null)throw Error('缺少片单节点')
- if(isCopy)records=Portable.rowsOK(JSON.parse(embedded))
- else{
-  localRaw=localStorage.getItem(key)
-  cached=localStorage.getItem(cloudKey)
-  if(cached!==null)vault=Portable.vaultOK(JSON.parse(cached))
-  records=vault?vault.rows:localRaw!==null?Portable.rowsOK(JSON.parse(localRaw)):demo.map((v,i)=>({...v,id:'demo'+i}))
+// Existing JSON stays where it is until a save hits Web Storage's quota.
+// Each large snapshot is immutable. Its tiny localStorage reference is the
+// commit point, and doubles as the revision token for other open windows.
+const shelf=(()=>{
+ const prefix='@two-seats:1:'
+ const large=token=>token?.startsWith(prefix)
+ const space=()=>new DOMException('本机存储空间不足，请先备份并腾出设备空间，勿清除网站数据。','QuotaExceededError')
+ const unavailable=()=>Error('本机片单存储暂不可用，请重新打开网站，勿清除网站数据。')
+ const stale=()=>Error('片单已在其他窗口变化，请刷新后重试')
+ function transaction(k,mode,run){
+  return new Promise((resolve,reject)=>{
+   let request,blocked=false
+   try{request=indexedDB.open(key+'-snapshots',1)}catch{return reject(unavailable())}
+   request.onupgradeneeded=()=>{
+    request.result.createObjectStore('local')
+    request.result.createObjectStore('paired')
+   }
+   request.onblocked=()=>{blocked=true;reject(unavailable())}
+   request.onerror=()=>reject(request.error)
+   request.onsuccess=()=>{
+    const db=request.result
+    if(blocked){db.close();return}
+    let tx
+    try{
+     const name=k===cloudKey?'paired':'local'
+     tx=db.transaction(name,mode,{durability:'strict'})
+     const op=run(tx.objectStore(name))
+     tx.oncomplete=()=>resolve(op?.result)
+     tx.onabort=()=>reject(tx.error||unavailable())
+    }catch(e){tx?.abort();reject(e)}
+    finally{db.close()}
+   }
+  }).catch(e=>{throw e.name==='QuotaExceededError'?space():unavailable()})
  }
-}catch(error){
- main.innerHTML='<h2>片单暂时无法读取</h2><p>未写入，未启动同步。请勿清除浏览器数据或断开配对。请检查网络、文件和浏览器存储权限。</p>'
- document.body.classList.add('live')
- $('nav').hidden=true;$('#mode').hidden=true
- throw Error('收藏库读取失败，存储保持原样')
+ async function read(k,token){
+  if(!large(token))return token
+  const raw=await transaction(k,'readonly',s=>s.get(token))
+  if(typeof raw!=='string')throw unavailable()
+  return raw
+ }
+ // Caller holds the same Web Lock as all other edits and sync receipts.
+ async function write(k,value,previous){
+  const unchanged=()=>localStorage.getItem(k)===previous
+  if(!unchanged())throw stale()
+  if(!large(previous)){
+   try{localStorage.setItem(k,value);return value}
+   catch(e){if(e.name!=='QuotaExceededError')throw unavailable()}
+  }
+  const token=prefix+crypto.randomUUID()
+  await transaction(k,'readwrite',s=>{
+   // Reclaim abandoned writes after an interrupted save. The last committed
+   // snapshot is retained until the new transaction has finished successfully.
+   const list=s.getAllKeys()
+   list.onsuccess=()=>{for(const id of list.result)if(id!==previous)s.delete(id)}
+   return s.add(value,token)
+  })
+  try{
+   if(await read(k,token)!==value)throw unavailable()
+   if(!unchanged())throw stale()
+   localStorage.setItem(k,token)
+  }catch(e){
+   await release(k,token)
+   throw e.name==='QuotaExceededError'?space():e
+  }
+  if(large(previous))await release(k,previous)
+  return token
+ }
+ async function release(k,token){
+  // Cleanup cannot turn an already committed save into a reported failure.
+  try{
+   if(large(token)&&localStorage.getItem(k)!==token)
+    await transaction(k,'readwrite',s=>s.delete(token))
+  }catch{}
+ }
+ return {read,write,release,large}
+})()
+let records,localRaw=null,localToken=null,cached=null,vault=null,working=false,notice=''
+async function loadLibrary(){
+ try{
+  if(typeof Portable==='undefined')throw Error('数据组件未载入，请检查网络并刷新。')
+  if(embedded==null)throw Error('缺少片单节点')
+  if(isCopy)records=Portable.rowsOK(JSON.parse(embedded))
+  else{
+   localToken=localStorage.getItem(key)
+   cached=localStorage.getItem(cloudKey)
+   let shared=cached
+   localRaw=localToken
+   if(shelf.large(localToken)||shelf.large(cached)){
+    // Keep the example gallery hidden while awaiting a large library. Read
+    // under the writer lock so a parallel sync cannot retire our snapshot.
+    $('#book')?.setAttribute('hidden','')
+    const restore=async()=>{
+     localToken=localStorage.getItem(key)
+     cached=localStorage.getItem(cloudKey)
+     localRaw=await shelf.read(key,localToken)
+     shared=await shelf.read(cloudKey,cached)
+     verifyCurrent()
+    }
+    if(navigator.locks)await locked(restore)
+    else await restore()
+   }
+   if(shared!==null)vault=Portable.vaultOK(JSON.parse(shared))
+   records=vault?vault.rows:localRaw!==null?Portable.rowsOK(JSON.parse(localRaw)):demo.map((v,i)=>({...v,id:'demo'+i}))
+  }
+ }catch(error){
+  main.innerHTML='<h2>片单暂时无法读取</h2><p>未写入，未启动同步。请勿清除浏览器数据或断开配对。请检查网络、文件和浏览器存储权限。</p>'
+  document.body.classList.add('live')
+  $('nav').hidden=true;$('#mode').hidden=true
+  return
+ }
+ sync();pulse()
 }
 function verifyCurrent(){
- if(!isCopy&&(localStorage.getItem(key)!==localRaw||localStorage.getItem(cloudKey)!==cached))
+ if(!isCopy&&(localStorage.getItem(key)!==localToken||localStorage.getItem(cloudKey)!==cached))
   throw Error('其他窗口更新了片单，请刷新后重新预览')
 }
 const pending=v=>Object.keys(v.dirty)
@@ -1443,29 +1538,29 @@ function drawConflicts(){
  b.onclick=async()=>{
   const before=cached
   try{
-   await locked(()=>{
+   await locked(async()=>{
     if(cached!==before)throw Error('状态有变化，请再核对')
-    keep({...vault,conflicts:[]})
+    await keep({...vault,conflicts:[]})
    })
    statusLine('双人同步 · 检查中');pulse()
   }catch(e){alert(e.message)}
  }
  el.append(b)
 }
-// Only short, synchronous compare-and-write sections hold this origin-wide lock.
+// Hold this origin-wide lock through the local transaction and reference swap.
 // Network requests never block local editing.
 function locked(commit){
  if(navigator.locks)return navigator.locks.request(cloudKey+'-write',commit)
  // No safe cross-tab writes on older browsers. Do not claim a save.
  return Promise.reject(Error('此浏览器无法安全协调窗口，请使用新版 Safari'))
 }
-function keep(v){
+async function keep(v){
  if(isCopy)throw Error('只读副本')
  Portable.vaultOK(v)
  const raw=JSON.stringify(v)
  verifyCurrent()
- if(raw!==cached)localStorage.setItem(cloudKey,raw)
- cached=raw;vault=v;records=v.rows
+ if(raw!==cached)cached=await shelf.write(cloudKey,raw,cached)
+ vault=v;records=v.rows
 }
 function recordConflict(v,old,mine,remote){
  const copy=mine?{...mine,id:'conflict-'+crypto.randomUUID(),_v:crypto.randomUUID()}:null
@@ -1487,19 +1582,20 @@ async function persist(rows,strict=false){
  if(original)for(const old of base){
   if(!old._v&&old!==after.get(old.id))legacy.set(old.id,await legacyTag(old))
  }
- await locked(()=>{
+ await locked(async()=>{
   if(strict&&(records!==base||cached!==raw))throw Error('片单已变化，请重新预览')
   if(!original){
    if(records!==base)throw Error('片单已变化，请重新打开')
    verifyCurrent()
    const value=JSON.stringify(rows)
-   localStorage.setItem(key,value);localRaw=value;records=rows
+   localToken=await shelf.write(key,value,localToken)
+   localRaw=value;records=rows
    return
   }
   if(strict)verifyCurrent()
   const current=localStorage.getItem(cloudKey)
-  if(!current||localStorage.getItem(key)!==localRaw)throw Error('配对或本机片单已变化，请刷新')
-  const latest=current===cached?vault:Portable.vaultOK(JSON.parse(current))
+  if(!current||localStorage.getItem(key)!==localToken)throw Error('配对或本机片单已变化，请刷新')
+  const latest=current===cached?vault:Portable.vaultOK(JSON.parse(await shelf.read(cloudKey,current)))
   if(latest.pin!==original.pin||latest.rev<original.rev)throw Error('配对或版本已变化，请刷新')
   const v={...latest,dirty:{...latest.dirty},rows:[],conflicts:[...(latest.conflicts||[])]}
   const target=indexRows(latest.rows)
@@ -1521,8 +1617,8 @@ async function persist(rows,strict=false){
   if(localStorage.getItem(cloudKey)!==current)throw Error('另一窗口已更新，请重试')
   Portable.vaultOK(v)
   const value=JSON.stringify(v)
-  localStorage.setItem(cloudKey,value)
-  cached=value;vault=v;records=v.rows
+  cached=await shelf.write(cloudKey,value,current)
+  vault=v;records=v.rows
  })
  if(original){
   statusLine(!navigator.onLine?'等待同步 · 离线，联网后重试':retryAt===Infinity?'同步失败 · 已保存在本机，请检查后点立即重试':'等待同步');wake(60)
@@ -1587,26 +1683,28 @@ function wake(ms=15000){
  if(!vault||isCopy||document.hidden||retryAt===Infinity)return
  timer=setTimeout(pulse,Math.min(2147483647,Math.max(ms,retryAt-Date.now())))
 }
-function adoptCache(){
+async function adoptCache(){
  const raw=localStorage.getItem(cloudKey)
  if(raw===cached)return
  if(!raw||!vault)throw Object.assign(Error('配对已在另一窗口变化，请刷新'),{stop:true})
- const v=Portable.vaultOK(JSON.parse(raw))
+ const v=Portable.vaultOK(JSON.parse(await shelf.read(cloudKey,raw)))
+ if(localStorage.getItem(cloudKey)!==raw)throw Error('片单已变化，请刷新')
  if(v.pin!==vault.pin||v.rev<vault.rev)badResponse()
  cached=raw;vault=v;records=v.rows
  statusLine(pending(v).length?'等待同步':'双人同步 · 检查中')
 }
 async function exchange(){
  let v,upload=false
- await locked(()=>{
+ await locked(async()=>{
   if(syncBlocked())return
-  adoptCache()
+  await adoptCache()
+  if(syncBlocked())return
   if(pending(vault).length&&!vault.flight){
    // Write a small receipt before sending. A crash, refresh, or timeout
    // always causes a read-only version check before the next upload.
    const byId=indexRows(vault.rows)
    const flight=Object.fromEntries(pending(vault).map(id=>[id,version(byId.get(id))]))
-   keep({...vault,flight});upload=true
+   await keep({...vault,flight});upload=true
   }
   v=vault
  })
@@ -1618,16 +1716,17 @@ async function exchange(){
  const before=v.conflicts?.length||0
  const merged=out.movies?await reconcile(v,out):null
  let changed=false
- await locked(()=>{
+ await locked(async()=>{
   if(syncBlocked())return
-  adoptCache()
+  await adoptCache()
+  if(syncBlocked())return
   if(vault!==v)return // Concurrent edit retained flight. Check again next turn.
   if(out.movies){
-   keep(merged);changed=true
+   await keep(merged);changed=true
   }else if(upload||v.flight){
    const next={...v,rev:out.rev,dirty:upload?{}:v.dirty}
    delete next.flight
-   keep(next)
+   await keep(next)
   }
  })
  if(syncBlocked())return
@@ -1672,10 +1771,11 @@ function pair(){
   if(working||pending(vault).length||vault.conflicts?.length)return alert('请先完成同步并核对冲突')
   if(!confirm('移除此设备的配对码和共享缓存，恢复配对前的本机片单？云端记录会保留。'))return
   try{
-   await locked(()=>{
+   await locked(async()=>{
     verifyCurrent()
     if(working||pending(vault).length||vault.conflicts?.length)throw Error('仍有待处理项，未断开')
     localStorage.removeItem(cloudKey);clearTimeout(timer);vault=null
+    await shelf.release(cloudKey,cached)
    })
    location.reload()
   }catch(e){alert('未断开。'+e.message)}
@@ -1706,17 +1806,17 @@ function pair(){
    }
   }else{rows.push({...m,_v:crypto.randomUUID()});dirty[m.id]=''}
  }
- await locked(()=>{
+ await locked(async()=>{
   if(!d.open||!this.isConnected||vault)throw Error('配对已取消')
-  keep(joined)
+  await keep(joined)
  })
  d.close();statusLine(pending(vault).length?'等待同步':'双人同步 · 已同步');await sync();notifyConflict(0);pulse(true)
  }catch(e){msg.textContent=e.name==='QuotaExceededError'?'本机空间不足，原记录已保留':e.message;this.disabled=false}
  }
 }
-function resume(){
+async function resume(){
  if(!vault||syncBlocked())return
- try{adoptCache()}catch{statusLine('同步失败 · 其他窗口已更改或缓存异常，请刷新，勿清除数据');return}
+ try{await locked(adoptCache)}catch{statusLine('同步失败 · 其他窗口已更改或缓存异常，请刷新，勿清除数据');return}
  sync()
  if(pending(vault).length||Date.now()-lastPoll>3000)pulse()
  else wake()
@@ -1726,11 +1826,11 @@ window.addEventListener('pageshow',e=>{if(e.persisted)resume()})
 d.addEventListener('close',()=>{if(vault)resume();else sync()})
 window.addEventListener('online',()=>pulse())
 window.addEventListener('offline',()=>{if(vault)statusLine('等待同步 · 离线，联网后重试')})
-window.addEventListener('storage',e=>{
+window.addEventListener('storage',async e=>{
  if(isCopy||e.key!==cloudKey&&e.key!==null)return
  if(!vault||!e.newValue){statusLine('配对已变化，请刷新');return}
  if(!syncBlocked()){
-  try{adoptCache();sync();wake(1600)}
+  try{await locked(adoptCache);sync();wake(1600)}
   catch{statusLine('同步失败 · 其他窗口状态异常，请刷新，勿清除数据')}
  }
 })
@@ -2523,7 +2623,7 @@ async function save(item,del=false,location){
  tab=item.date?0:1;grid=false;pos=0;d.close();snapshot='';await sync()
  if(!del&&location&&item.date&&item.place)SeatMap.feedback(id,!!item.coords)
 }
-async function sync(){if(d.open||document.hidden)return;try{const a=await api('/api'),v=JSON.stringify(a);if(v!==snapshot&&!d.open){snapshot=v;can=a.can;render()}}catch{if(!snapshot)main.innerHTML='<p>无法连接收藏库，请刷新重试。</p>'}}
+async function sync(){if(!records||d.open||document.hidden)return;try{const a=await api('/api'),v=JSON.stringify(a);if(v!==snapshot&&!d.open){snapshot=v;can=a.can;render()}}catch{if(!snapshot)main.innerHTML='<p>无法连接收藏库，请刷新重试。</p>'}}
 const source='<!doctype html>'+document.documentElement.outerHTML
-sync();pulse()
+loadLibrary()
 </script></html>
