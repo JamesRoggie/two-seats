@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-30",
+ "updated": "2026-12-31",
  "films": [
   {
    "key": "m1478901",
@@ -5357,7 +5357,7 @@
   {
    "key": "m1487785",
    "name": "双蝶扇(闽剧)",
-   "date": "2026-12-25",
+   "date": "2026-01-09",
    "listing": "https://p0.pipi.cn/mediaplus/friday_image_fe/e429585225c15db7869a1342cae9699638927.jpg?imageMogr2/quality/80"
   },
   {
@@ -5434,7 +5434,12 @@
    "key": "m1581770",
    "name": "花谢花又开",
    "date": "2026-12-31"
+  },
+  {
+   "key": "m1906259",
+   "name": "跨年派对-2026-2027湖南卫视芒果TV跨年演唱会影院直播活动",
+   "date": "2026-12-31"
   }
  ],
- "studioCursor": 144
+ "studioCursor": 162
 }
